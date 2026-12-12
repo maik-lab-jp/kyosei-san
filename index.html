@@ -80,6 +80,23 @@
         </ul>
       </details>
 
+      <!-- 2026-12-13 改善06：利用シーン。画像は使わず、閲覧画面の回答一覧と同じ部品（response-list／response-item／response-answer）で表示例を示す。
+           表示例は静的な文字だけ（ボタン・入力欄・リンクなし。app.js は関与しない）。名前と回答は架空 -->
+      <section class="card usage-scene" aria-labelledby="h-usage">
+        <h2 id="h-usage">たとえば、こんな使い方</h2>
+        <p>主催者は、来てほしい気持ちを冗談にして、「主催者からのお言葉」を添えます。</p>
+        <div class="usage-example" role="group" aria-label="表示例">
+          <p class="usage-label">主催者からのお言葉</p>
+          <p class="usage-message">参加しなかったら、かわいいネコの写真を送るぞ。</p>
+          <ul class="response-list usage-responses" aria-label="回答の例">
+            <li class="response-item"><p class="response-head"><span class="response-name">さくら</span><span class="response-answer response-answer-not_attending">参加しない</span></p><p class="response-comment">ネコの写真、待ってます</p></li>
+          </ul>
+          <p class="usage-note">表示例です。名前と回答は架空のものです。</p>
+        </div>
+        <p>行けないときも、ひとことコメントを添えれば、気軽な会話のきっかけになります。</p>
+        <p class="usage-free">参加・不参加は自由です。参加しなくても不利益はありません。立場や上下関係、権限を使って参加を強制しないでください。</p>
+      </section>
+
       <div class="actions">
         <button type="button" class="btn btn-primary" data-action="new-event">イベントを作成する</button>
       </div>

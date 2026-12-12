@@ -1384,3 +1384,56 @@ input[aria-invalid="true"] {
   color: var(--c-text-sub);
   overflow-wrap: anywhere;
 }
+
+/* ---------- 利用シーン「たとえば、こんな使い方」（2026-12-13 改善06。トップ画面） ----------
+   表示例は、閲覧画面の回答一覧と同じ部品（.response-list／.response-item／.response-answer）を流用する。
+   操作できる部品と誤解されないよう、点線の枠で囲んだ静的な文字だけにする（ボタン・入力欄・リンク・ホバー効果なし）。
+   高さを固定しない（文字を大きくしても枠ごと伸びる）。色・余白は既存の変数と値を使う。 */
+.usage-scene {
+  line-height: 1.6;
+}
+
+.usage-scene > * + * {
+  margin-top: 8px;
+}
+
+.usage-scene h2 + * {
+  margin-top: 0;
+}
+
+.usage-example {
+  padding: 8px 12px 10px;
+  border: 1px dashed var(--c-input-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-bg);
+}
+
+.usage-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--c-text-sub);
+}
+
+.usage-message {
+  font-weight: 700;
+}
+
+.usage-responses {
+  margin-top: 6px;
+  border-top: 1px solid var(--c-border);
+}
+
+.usage-responses .response-item {
+  padding: 6px 0 0;
+}
+
+.usage-note {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--c-text-sub);
+}
+
+.usage-free {
+  font-weight: 700;
+  color: var(--c-free);
+}
