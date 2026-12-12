@@ -3,29 +3,40 @@
 主催者が日時を決めてイベントを共有する、ジョーク版のWebアプリです。日程調整は行いません。
 **欠席は自由で、欠席による不利益や参加の強制は認めません。**
 
-共有URLを受け取った人は、「参加する／参加しない／未定」の3択で出欠を回答できます（Phase 4-B で実装済み。GitHub Pages への公開は 2026-12-11 時点で未実施。下記「現在の状態」）。回答一覧は、URLを知っている人が見られます。主催者向けの管理画面（Phase 5）は初期リリースの対象外（将来課題）です。詳しくは [基本仕様書.md](基本仕様書.md)（v0.9）を参照してください。
+共有URLを受け取った人は、「参加する／参加しない／未定」の3択で出欠を回答できます（Phase 4-B で実装済み。GitHub Pages に公開済み。下記「現在の状態」）。回答一覧は、URLを知っている人が見られます。主催者向けの管理画面（Phase 5）は初期リリースの対象外（将来課題）です。詳しくは [基本仕様書.md](基本仕様書.md)（v0.9）を参照してください。
 
 > **Phase 3（Firebase導入・イベント保存・共有）** は正式完了しました（PM承認 2026-12-05。Phase 3-C も正式完了（PM承認 2026-12-05）、G5 は完了（PM判定 2026-12-05））。G4 PCテストは条件付き合格（PM 判定 2026-12-04）、G4-i（iPhone Safari での確認）は 2026-12-05 に実施済み、G4 全体は PM 判定で条件付き合格（2026-12-05）です。
 > 発令時に Google アカウントでログインし、イベントを Cloud Firestore に保存して、共有URL（`#event=<イベントID>`）を発行します。
 > 共有URLを開くとイベントを閲覧できます。発令者本人は、ログイン中に同じURLのまま編集できます。
 >
-> **Phase 4-B（出欠回答）** は、実装と Emulator でのブラウザ確認が PM 判定で条件付き合格（2026-12-11）です。本番の Firebase の設定（Firestore Rules の公開、匿名認証の有効化）は済んでいます。GitHub への Push と GitHub Pages の公開は 2026-12-11 時点で未実施のため、公開中のページ（Phase 3）には回答機能はありません。
+> **Phase 4-B（出欠回答）** は、実装と Emulator でのブラウザ確認が PM 判定で条件付き合格（2026-12-11）です。本番の Firebase の設定（Firestore Rules の公開、匿名認証の有効化）は済んでいます。GitHub への Push と GitHub Pages の公開は 2026-12-11 に行いました。
 > 回答者は Google ログイン不要で、「回答する」を押したときに匿名認証を行います。回答は `events/{eventId}/responses/{匿名UID}` に保存し、同じブラウザなら自分の回答を変更できます。
-> **UI 実装B案**（水色系の配色・ロゴ）は、静的モックでの確認を経て実装し、PM 判定で条件付き合格（2026-12-11）です。iPhone のホーム画面用アイコン（apple-touch-icon）は C案（四隅まで水色で塗った 180×180 PNG）を採用しました。いずれもコミット済み（`db8ab23`）で、GitHub Pages には未公開です（2026-12-11 時点）。
+> **UI 実装B案**（水色系の配色・ロゴ）は、静的モックでの確認を経て実装し、PM 判定で条件付き合格（2026-12-11）です。iPhone のホーム画面用アイコン（apple-touch-icon）は C案（四隅まで水色で塗った 180×180 PNG）を採用しました。いずれも GitHub Pages に公開済みです（2026-12-11）。
 
-## 現在の状態（2026-12-11 時点）
+## 現在の状態（2026-12-13 時点）
+
+公開URL：<https://maik-lab-jp.github.io/kyosei-san/>
 
 | 項目 | 状態 |
 |---|---|
 | Phase 3（イベントの作成・保存・共有・本人による編集） | 実装済み・公開済み（GitHub Pages） |
-| Phase 4-B（出欠回答・回答一覧・UI 実装B案・apple-touch-icon） | 実装済み・コミット済み。GitHub Pages には未公開 |
+| Phase 4-B（出欠回答・回答一覧・UI 実装B案・apple-touch-icon） | 実装済み・公開済み（GitHub Pages、2026-12-11） |
+| 改善05（トップの口上・ロゴ下のキャッチコピー・イベントの宣告文）・改善06（トップの「たとえば、こんな使い方」） | 反映済み・公開済み（GitHub Pages、2026-12-13） |
 | Phase 4-B の確認結果 | Rules のテスト（Emulator）29/29、UI 検査 44/44、回帰 17/19（T9a・T9b は既知の現象 E-1 による失敗） |
 | Firestore Rules（本番） | Phase 4-B の内容を公開済み（2026-12-11公開・時刻未確認） |
 | Authentication（本番） | Google・匿名（Anonymous）とも有効 |
-| GitHub への Push・GitHub Pages の公開 | 未実施（2026-12-11 時点。PM の承認後に行う） |
-| 公開後の確認（[Firebase設定手順書.md](Firebase設定手順書.md) 第4部 手順 12） | GitHub Pages の公開後に行う |
+| 検索エンジン（Google Search Console） | 登録の準備中。`sitemap.xml`（トップページのURL1件のみ）は作成済み。`robots.txt` は設置していない（下記「検索エンジンの扱い」）。Search Console での所有権の確認とサイトマップの送信は未実施 |
 
 本番反映の順序は、Rules の公開 → 匿名認証の有効化 → `firestore.rules` への同期 → コミット → Push（GitHub Pages の公開）→ 本番での確認です。
+
+### 検索エンジンの扱い
+
+- 検索の対象にするのはトップページ（<https://maik-lab-jp.github.io/kyosei-san/>）だけです。`index.html` の head に、トップページ自身を指す canonical（自己参照）を1つ書いています。
+- `sitemap.xml` には、トップページのURLを1件だけ載せています。
+- `robots.txt` は設置していません。このサイトは GitHub Pages のプロジェクトサイト（`/kyosei-san/` 配下）で、検索エンジンが読む `robots.txt` はホスト直下（`https://maik-lab-jp.github.io/robots.txt`）のものだけです。リポジトリに置いても `/kyosei-san/robots.txt` になり、`robots.txt` としては機能しません。
+- そのため、サイトマップは `robots.txt` で知らせるのではなく、Google Search Console から直接送信する予定です（所有権の確認・サイトマップの送信とも未実施）。
+- イベントの共有URL（`#event=<イベントID>`）の `#` 以降はフラグメントで、検索エンジンからはトップページと同じURLとして扱われます。イベントごとの独立したページ（別のURL）はありません。
+- 閲覧画面を表示している間だけ、`app.js` が head に `<meta name="robots" content="noindex">` を追加し、トップなどほかの画面に移ると取り除きます。これは上記を前提とした追加的な対策で、これだけでイベントの内容が検索結果に出ないことを保証するものではありません。`index.html` には noindex を書いていないため、トップページは noindex になりません。
 
 ## 確認方法
 
@@ -85,7 +96,7 @@ Phase 3 のテスト項目は [Phase3テストチェックリスト.md](Phase3�
 - 保存・読み込みが30秒以内に終わらないときは「結果不明」として扱い、サーバー上の状態を確認してから再試行します。同じイベントを二重に作らないため、新規作成では最初に確保したイベントIDを使い続けます。
 - Firebase SDK を読み込めない場合（30秒待っても読み込めない場合を含む）も、トップ・作成・確認画面は使えます。ページの再読み込みを案内します（入力内容は一時保存しません）。
 
-## Phase 4-B の主な動作（実装済み。GitHub Pages には 2026-12-11 時点で未公開）
+## Phase 4-B の主な動作（実装済み・公開済み）
 
 | 操作 | 結果 |
 |---|---|
@@ -107,6 +118,7 @@ kyosei-san/
 ├── firebase-service.js   Firebase の初期化・Google ログイン・回答者の匿名認証・Firestore の読み書き（DOM は操作しない）
 ├── firestore.rules       Firestore Security Rules（正本。Phase 4-B の内容で Console に公開中）
 ├── firestore.phase4b-candidate.rules  Phase 4-B の検証に使った候補 Rules（firestore.rules と同じ内容）
+├── sitemap.xml           サイトマップ（トップページ1件だけ）
 ├── assets/               画像（UI B案。外部画像は使わない）
 │   ├── logo-header.svg   ヘッダーのロゴ
 │   ├── logo-top.svg      トップの見出しのロゴ

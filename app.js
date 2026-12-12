@@ -105,6 +105,30 @@ function showScreen(id) {
   }
   updateTitle(target);
   updateHashForScreen(id);
+  updateRobotsForScreen(id);
+}
+
+/**
+ * 検索エンジン向け（2026-12-13 SEO-01）：検索対象はトップページだけにする。
+ * 閲覧画面（共有URL #event=<eventId>）を表示している間だけ head に
+ * <meta name="robots" content="noindex"> を置き、ほかの画面に移ったら取り除く。
+ * index.html には最初から書かない（トップの初期表示を noindex にしないため）。
+ */
+function updateRobotsForScreen(id) {
+  var meta = document.getElementById('robots-noindex');
+  if (id === 'screen-view') {
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.id = 'robots-noindex';
+      meta.name = 'robots';
+      meta.content = 'noindex';
+      document.head.appendChild(meta);
+    }
+    return;
+  }
+  if (meta) {
+    meta.remove();
+  }
 }
 
 /**

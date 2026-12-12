@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="強制さん：主催者が日時を決めて共有する、ジョーク版のイベント告知アプリ。欠席は自由です。">
   <title>強制さん</title>
+  <link rel="canonical" href="https://maik-lab-jp.github.io/kyosei-san/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-180.png" sizes="180x180">
   <link rel="stylesheet" href="styles.css">
@@ -15,6 +16,7 @@
     Phase 3：Firebase 導入・イベント保存・共有（イベントID方式）。
     - 6画面（トップ／作成／発令前確認／発令完了／閲覧／ログイン）を <section class="screen"> として配置し、app.js で表示を切り替える。
     - 共有URLは <アプリのURL>#event=<eventId>。閲覧画面以外では hash を削除する（history.replaceState）。
+    - 検索エンジン（2026-12-13 SEO-01）：検索対象はトップページだけ。閲覧画面の表示中だけ app.js が head に <meta name="robots" content="noindex"> を追加し、ほかの画面では取り除く。
     - 確認・完了・閲覧画面の内容は、data-field / data-row を目印に app.js が表示する（textContent のみ）。
     - イベントは Firebase（Cloud Firestore）に保存する。Firebase との通信は firebase-service.js が行う。
     - Phase 4-B：閲覧画面に出欠の回答フォーム・回答一覧・公開範囲の説明を追加（回答者は匿名認証）。
