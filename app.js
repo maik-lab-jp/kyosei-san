@@ -452,6 +452,14 @@ function renderEvent(ev) {
     var key = row.getAttribute('data-row');
     row.hidden = !ev[key];
   });
+
+  // 2026-12-13 改善11-A：閲覧画面の「イベント情報」カードは、場所・主催者・対象者がすべて未入力なら
+  // カード全体を非表示にする（見出しだけが残らないようにする）。1項目でも入力があれば表示する。
+  // 確認・完了画面のカードは対象外（従来どおり）。
+  var viewEventInfo = document.getElementById('view-event-info');
+  if (viewEventInfo) {
+    viewEventInfo.hidden = !(ev.place || ev.organizer || ev.target);
+  }
 }
 
 /** イベントデータをフォームに戻す（編集時）。 */

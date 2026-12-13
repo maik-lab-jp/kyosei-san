@@ -1512,17 +1512,20 @@ input[aria-invalid="true"] {
   -webkit-text-stroke: 0.3px currentColor;
 }
 
+/* 2026-12-13 改善11-B：文字サイズを少し小さくする（候補B）。見出しは 1.1rem のまま字間 0.16em → 0.14em。
+   本文は clamp(1.12rem, calc(0.95rem + 1vw), 1.3rem) → clamp(1.06rem, calc(0.94rem + 0.75vw), 1.22rem)、
+   行間 1.85 → 1.75、字間 0.08em → 0.07em。書体・太さ・色・影・縁取り・文面は変えない */
 .message-card > h2 {
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-shadow: 1px 1px 0 rgba(27, 42, 53, 0.22), 0 0 5px rgba(27, 42, 53, 0.25);
 }
 
 .message-card .message-text {
-  font-size: clamp(1.12rem, calc(0.95rem + 1vw), 1.3rem);
+  font-size: clamp(1.06rem, calc(0.94rem + 0.75vw), 1.22rem);
   font-weight: 800;
-  line-height: 1.85;
-  letter-spacing: 0.08em;
+  line-height: 1.75;
+  letter-spacing: 0.07em;
   text-wrap: pretty;           /* 対応ブラウザでは、最後の行に「ぞ。」だけが残るような折り返しを避ける */
   text-shadow: 0 0 1px rgba(27, 42, 53, 0.55), 1px 1px 0 rgba(27, 42, 53, 0.28), 0 0 9px rgba(27, 42, 53, 0.3);
 }

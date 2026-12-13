@@ -326,7 +326,9 @@
              URL の hash（#event=…）を変えないよう、a ではなく button を使う -->
         <p class="explain-links"><button type="button" class="explain-link" data-open-explain="about" aria-controls="view-explain-about">どんなアプリ？</button><span class="explain-links-sep" aria-hidden="true">／</span><button type="button" class="explain-link" data-open-explain="usage" aria-controls="view-explain-usage">たとえば、こんな使い方</button></p>
 
-        <div class="card">
+        <!-- 2026-12-13 改善11-A：場所・主催者・対象者がすべて未入力のときは、このカード全体を非表示にする
+             （見出し「イベント情報」だけが残らないようにする。app.js の renderEvent）。1項目でも入力があれば従来どおり表示 -->
+        <div class="card" id="view-event-info">
           <h2>イベント情報</h2>
           <dl class="details">
             <div data-row="place"><dt>場所</dt><dd data-field="place"></dd></div>
