@@ -314,10 +314,17 @@
           </div>
         </div>
 
-        <div class="notice notice-free" role="note">
-          <p class="notice-title"><span class="notice-icon" aria-hidden="true">✓</span>欠席は自由です</p>
+        <!-- 2026-12-13 改善09：「欠席は自由です」を折りたたみ（details/summary）にする。初期状態は閉じる。説明文は変更なし。
+             見出しの文字と緑の配色はそのまま（閉じていても「欠席は自由です」は常に見える）。開閉はキーボード（Enter／Space）でもできる -->
+        <details class="notice notice-free notice-collapsible">
+          <summary class="notice-title"><span class="notice-icon" aria-hidden="true">✓</span><span class="notice-summary-text">欠席は自由です</span></summary>
           <p>「強制決定」は日時の話だけ。来るかどうかは、あなたが自由に決めてください。参加しなくても、不利益や責めはいっさいありません。「強制」はただの冗談です。</p>
-        </div>
+        </details>
+
+        <!-- 2026-12-13 改善09：アプリの説明（画面下の #view-explain。トップからの複製）へ移る、小さな文字リンク。
+             押すと該当の折りたたみを開き、見出しが見える位置へ移動して、見出し（summary）にフォーカスを移す（app.js の openExplainSection）。
+             URL の hash（#event=…）を変えないよう、a ではなく button を使う -->
+        <p class="explain-links"><button type="button" class="explain-link" data-open-explain="about" aria-controls="view-explain-about">どんなアプリ？</button><span class="explain-links-sep" aria-hidden="true">／</span><button type="button" class="explain-link" data-open-explain="usage" aria-controls="view-explain-usage">たとえば、こんな使い方</button></p>
 
         <div class="card">
           <h2>イベント情報</h2>
@@ -328,6 +335,7 @@
           </dl>
         </div>
 
+        <!-- 2026-12-13 改善09：見出しと本文を、端末標準の明朝体＋CSS（太さ・字間・にじみの影）で威圧的な書体にする（styles.css の .message-card） -->
         <div class="card message-card">
           <h2><span data-label="message">主催者からのお言葉</span></h2>
           <p class="message-text" data-field="message"></p>

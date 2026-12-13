@@ -1498,3 +1498,133 @@ input[aria-invalid="true"] {
   display: inline-block;
   max-width: 100%;
 }
+
+/* ---------- 閲覧画面：主催者からのお言葉の書体（2026-12-13 改善09） ----------
+   見出しと本文を、威圧的で恐怖感のある書体にする。外部フォントは使わず、端末標準の明朝体
+   （iPhone・Mac：ヒラギノ明朝 W6／Windows：游明朝 Demibold／Android：Noto Serif CJK）を太く使い、
+   細い線を -webkit-text-stroke で太らせ、同じ文字色の「にじみ」の影で、墨が紙ににじんだような重さを出す。
+   配色（薄い水色のカード・文字色）・カードの構成・文面は変えない。
+   影はごく薄く・ずれも 1px までにして、320px でも字の形がつぶれないようにする。 */
+.message-card > h2,
+.message-card .message-text {
+  font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", YuMincho,
+    "BIZ UDPMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  -webkit-text-stroke: 0.3px currentColor;
+}
+
+.message-card > h2 {
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-shadow: 1px 1px 0 rgba(27, 42, 53, 0.22), 0 0 5px rgba(27, 42, 53, 0.25);
+}
+
+.message-card .message-text {
+  font-size: clamp(1.12rem, calc(0.95rem + 1vw), 1.3rem);
+  font-weight: 800;
+  line-height: 1.85;
+  letter-spacing: 0.08em;
+  text-wrap: pretty;           /* 対応ブラウザでは、最後の行に「ぞ。」だけが残るような折り返しを避ける */
+  text-shadow: 0 0 1px rgba(27, 42, 53, 0.55), 1px 1px 0 rgba(27, 42, 53, 0.28), 0 0 9px rgba(27, 42, 53, 0.3);
+}
+
+/* ---------- 閲覧画面：「欠席は自由です」の折りたたみ（2026-12-13 改善09） ----------
+   見出し（summary）を押すと説明文が開閉する。初期状態は閉じる。緑の配色と見出しの文字は従来どおり。
+   右端の丸の中の「＋／−」で開閉状態が分かる（ほかの折りたたみ .collapsible と同じ形。色だけ緑）。
+   記号は読み上げない（content の代替テキストを空にする。非対応のブラウザでは記号だけを表示）。
+   キーボード（Tab で移動、Enter／Space で開閉）と読み上げ（開いている／閉じている）は、details/summary の標準動作を使う。 */
+.notice-collapsible > summary {
+  min-height: 44px;
+  margin: -6px 0;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-sm);
+}
+
+.notice-collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+
+.notice-collapsible .notice-summary-text {
+  flex: 1;
+}
+
+.notice-collapsible > summary::after {
+  content: "+";
+  content: "+" / "";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--c-free);
+  border-radius: 50%;
+  color: var(--c-free);
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.notice-collapsible[open] > summary::after {
+  content: "−";
+  content: "−" / "";
+}
+
+.notice-collapsible > summary:focus-visible {
+  outline: 3px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
+.notice-collapsible[open] > summary {
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(31, 107, 69, 0.3);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.notice-collapsible[open] > summary + * {
+  margin-top: 14px;
+}
+
+/* ---------- 閲覧画面：アプリの説明への文字リンク（2026-12-13 改善09） ----------
+   「欠席は自由です」の直下に、小さく控えめな文字リンクを2つ並べる（ボタンやバナーの見た目にはしない）。
+   色はリンクの青＋下線。上下に余白を付けて、タップできる高さを 44px 以上にする。 */
+#view-content > .explain-links {
+  margin-top: 2px;
+}
+
+.explain-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--c-text-sub);
+}
+
+.explain-link {
+  min-height: 44px;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--c-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.explain-link:hover {
+  color: var(--c-primary-hover);
+}
+
+.explain-link:focus-visible {
+  outline: 3px solid var(--c-primary);
+  outline-offset: 0;
+}
+
+/* 開いた説明の見出しが、画面の上端にぴったり付かないよう少し余白を空ける */
+.view-explain > details {
+  scroll-margin-top: 12px;
+}

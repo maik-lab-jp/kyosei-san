@@ -1845,9 +1845,39 @@ function reuseExplainSections() {
     for (var j = 0; j < withId.length; j++) {
       withId[j].removeAttribute('id');
     }
+    // 2026-12-13 改善09：画面上部の文字リンク（aria-controls）から指せるよう、複製した details 自体にだけ id を付ける
+    copy.id = 'view-explain-' + sources[i].getAttribute('data-explain');
     slot.appendChild(copy);
   }
 }
+
+/* 2026-12-13 改善09：閲覧画面上部の文字リンク「どんなアプリ？」「たとえば、こんな使い方」。
+ * 押すと、画面下の説明（reuseExplainSections の複製）を開き、見出しが見える位置へ移動して、見出し（summary）にフォーカスを移す。
+ * すでに開いているときは閉じずに移動だけする。2つの説明は別々に開閉する（片方を開いても、もう片方は変えない）。
+ * URL の hash（#event=…）は変えない。 */
+function openExplainSection(key) {
+  var section = document.getElementById('view-explain-' + key);
+  if (!section) {
+    return;
+  }
+  section.open = true;
+  var summary = section.querySelector(':scope > summary');
+  var target = summary || section;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  if (summary) {
+    summary.focus({ preventScroll: true });
+  }
+}
+
+document.addEventListener('click', function (event) {
+  var link = event.target.closest('[data-open-explain]');
+  if (!link) {
+    return;
+  }
+  event.preventDefault();
+  openExplainSection(link.getAttribute('data-open-explain'));
+});
 
 function init() {
   reuseExplainSections();
