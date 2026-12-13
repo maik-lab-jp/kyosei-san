@@ -1826,7 +1826,32 @@ document.addEventListener('click', function (event) {
  * 起動
  * ============================================================ */
 
+/* 2026-12-13 改善07：閲覧画面のアプリ説明。
+ * トップの「どんなアプリ？」「たとえば、こんな使い方」（data-explain つきの details）を複製して、閲覧画面の #view-explain に入れる。
+ * 文面を二重に書かないことで、トップと閲覧画面の説明が食い違わないようにする。
+ * 複製は閉じた状態から始め、id は重複しないよう外す。トップとは別の要素なので、開閉は互いに影響しない。 */
+function reuseExplainSections() {
+  var slot = document.getElementById('view-explain');
+  if (!slot || slot.childElementCount > 0) {
+    return;
+  }
+  var sources = document.querySelectorAll('#screen-top details[data-explain]');
+  for (var i = 0; i < sources.length; i++) {
+    var copy = sources[i].cloneNode(true);
+    copy.open = false;
+    copy.removeAttribute('data-explain');
+    copy.setAttribute('data-explain-copy', sources[i].getAttribute('data-explain'));
+    var withId = copy.querySelectorAll('[id]');
+    for (var j = 0; j < withId.length; j++) {
+      withId[j].removeAttribute('id');
+    }
+    slot.appendChild(copy);
+  }
+}
+
 function init() {
+  reuseExplainSections();
+
   window.addEventListener('hashchange', function () {
     handleHash(false);
   });

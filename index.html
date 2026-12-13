@@ -55,12 +55,12 @@
         <div class="hero-body">
           <p class="hero-lead">
             日時は主催者が<strong>独断で</strong>決めました。<br>
-            あとは「発令」してURLを<strong>一方的に</strong>送りつけるだけ。
+            あとは「発令」してURLを<strong>一方的に</strong><span class="keep-together">送りつけるだけ。</span>
           </p>
           <dl class="tyrant-rules" aria-label="強制さんの掟">
             <div><dt>日程調整</dt><dd>しません（できません）</dd></div>
-            <div><dt>候補日</dt><dd>ありません（もう決定済み）</dd></div>
-            <div><dt>異論・反論</dt><dd>受け付けません（聞くだけ聞きます）</dd></div>
+            <div><dt>候補日</dt><dd>ありません<br><span class="rule-aside">（もう<wbr>決定済み）</span></dd></div>
+            <div><dt>異論・反論</dt><dd>受け付けません<br><span class="rule-aside">（聞くだけ<wbr>聞きます）</span></dd></div>
             <div class="tyrant-rules-free"><dt>参加・欠席</dt><dd>自由です（ここだけ本当）</dd></div>
           </dl>
         </div>
@@ -72,7 +72,8 @@
       </div>
 
       <!-- 2026-12-12 改善01：説明は折りたたみ（details/summary）。初期状態は閉じる -->
-      <details class="card collapsible">
+      <!-- 2026-12-13 改善07：data-explain は、閲覧画面へ同じ説明を複製するための目印（app.js の reuseExplainSections）。開閉の動作は変えていない -->
+      <details class="card collapsible" data-explain="about">
         <summary><h2>どんなアプリ？</h2></summary>
         <ul class="list">
           <li>主催者がイベントの日時を決めて、URLで共有します。</li>
@@ -83,9 +84,11 @@
       </details>
 
       <!-- 2026-12-13 改善06：利用シーン。画像は使わず、閲覧画面の回答一覧と同じ部品（response-list／response-item／response-answer）で表示例を示す。
-           表示例は静的な文字だけ（ボタン・入力欄・リンクなし。app.js は関与しない）。名前と回答は架空 -->
-      <section class="card usage-scene" aria-labelledby="h-usage">
-        <h2 id="h-usage">たとえば、こんな使い方</h2>
+           表示例は静的な文字だけ（ボタン・入力欄・リンクなし。app.js は関与しない）。名前と回答は架空
+           2026-12-13 改善07：「どんなアプリ？」と同じ折りたたみ（details/summary）にし、初期状態は閉じる。説明文・表示例・注意書きは変更なし。
+           閲覧画面にも同じ内容を複製して表示する（app.js の reuseExplainSections） -->
+      <details class="card collapsible usage-scene" data-explain="usage">
+        <summary><h2 id="h-usage">たとえば、こんな使い方</h2></summary>
         <p>主催者は、来てほしい気持ちを冗談にして、「主催者からのお言葉」を添えます。</p>
         <div class="usage-example" role="group" aria-label="表示例">
           <p class="usage-label">主催者からのお言葉</p>
@@ -93,11 +96,12 @@
           <ul class="response-list usage-responses" aria-label="回答の例">
             <li class="response-item"><p class="response-head"><span class="response-name">さくら</span><span class="response-answer response-answer-not_attending">参加しない</span></p><p class="response-comment">ネコの写真、待ってます</p></li>
           </ul>
-          <p class="usage-note">表示例です。名前と回答は架空のものです。</p>
         </div>
+        <!-- 2026-12-13 改善07追加01：注記は回答例（点線の枠）の直下・枠の外側に、カッコ書きで置く。折りたたみの中なので、閉じると一緒に隠れる -->
+        <p class="usage-note">（表示例です。名前と回答は架空のものです。）</p>
         <p>行けないときも、ひとことコメントを添えれば、気軽な会話のきっかけになります。</p>
         <p class="usage-free">参加・不参加は自由です。参加しなくても不利益はありません。立場や上下関係、権限を使って参加を強制しないでください。</p>
-      </section>
+      </details>
 
       <div class="actions">
         <button type="button" class="btn btn-primary" data-action="new-event">イベントを作成する</button>
@@ -386,6 +390,11 @@
             <button type="button" class="btn btn-secondary" id="btn-edit">このイベントを編集する</button>
           </div>
         </div>
+
+        <!-- 2026-12-13 改善07：アプリの説明。イベント情報と回答操作のあとに置き、初期状態は閉じる。
+             中身はここに書かず、起動時にトップの「どんなアプリ？」「たとえば、こんな使い方」を複製して入れる（app.js の reuseExplainSections）。
+             トップと文面が食い違わないようにするため。2つは別々に開閉できる -->
+        <div class="view-explain" id="view-explain"></div>
       </div>
 
       <div class="actions">

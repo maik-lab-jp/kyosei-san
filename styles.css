@@ -434,6 +434,22 @@ main.container {
   color: var(--c-free);
 }
 
+/* 2026-12-13 改善07追加02：「候補日」「異論・反論」のカッコ書きは <br> で次の行へ送り、
+   カッコ内を一まとまりにする（inline-block）。幅が足りないとき（320px の「異論・反論」など）だけ、
+   語の切れ目（<wbr> の位置）で折り返す。それでも入らないときは任意の位置で折り返す（文字欠け・はみ出し防止） */
+.tyrant-rules .rule-aside {
+  display: inline-block;
+  max-width: 100%;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 2026-12-13 改善07追加03：トップ導入文の「送りつけるだけ。」を一まとまりにし、「だけ。」だけが次の行に残らないようにする */
+.hero-lead .keep-together {
+  display: inline-block;
+  max-width: 100%;
+}
+
 /* ---------- 確認・完了画面：開催日時の横にハンコ ---------- */
 .details dd.dd-stamped {
   display: flex;
@@ -1427,6 +1443,7 @@ input[aria-invalid="true"] {
   padding: 6px 0 0;
 }
 
+/* 2026-12-13 改善07追加01：注記は点線の枠の外側（直下）へ移した。文字は本文より小さく、色はほかの補足と同じ。背景・枠・中央揃えなどは付けない */
 .usage-note {
   margin-top: 6px;
   font-size: 0.85rem;
@@ -1436,4 +1453,16 @@ input[aria-invalid="true"] {
 .usage-free {
   font-weight: 700;
   color: var(--c-free);
+}
+
+/* ---------- 説明の折りたたみ（2026-12-13 改善07） ----------
+   「たとえば、こんな使い方」を、ほかの折りたたみ（.collapsible）と同じ見た目にする。
+   見出し（summary）の直後の余白は、ほかの折りたたみと同じ 10px（.card > * + *）にそろえる。
+   閲覧画面では、トップから複製した2つの説明（#view-explain の中）を、カードどうしと同じ 16px 間隔で並べる。 */
+.usage-scene > summary + * {
+  margin-top: 10px;
+}
+
+.view-explain > * + * {
+  margin-top: 16px;
 }
