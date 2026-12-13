@@ -1466,3 +1466,35 @@ input[aria-invalid="true"] {
 .view-explain > * + * {
   margin-top: 16px;
 }
+
+/* ---------- ご意見・ご要望リンク（2026-12-13 改善08。トップ画面の最下部） ----------
+   小さく控えめな文字リンク。ボタンやカードにはしない。色はフッターと同じ補足色、リンクだけ主ボタンの青＋下線。
+   リンクは上下に余白を付けてタップしやすくする（行の高さを含めて 44px 以上）。 */
+.feedback {
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--c-text-sub);
+}
+
+.feedback-link {
+  display: inline-block;
+  padding: 12px 4px;
+  color: var(--c-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.feedback-link:hover {
+  color: var(--c-primary-hover);
+}
+
+.feedback-note {
+  margin-top: -6px;
+}
+
+/* 補足文が2行になる幅（320px など）では「ご意見を…」の前で折り返し、「ます。」だけが次の行に残らないようにする */
+.feedback-chunk {
+  display: inline-block;
+  max-width: 100%;
+}
