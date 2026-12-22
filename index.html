@@ -68,7 +68,7 @@
         <div class="hero-body">
           <p class="hero-lead">
             日時は主催者が<strong>独断で</strong>決めるアプリです。<br>
-            あとは「発令」してURLを<strong>一方的に</strong><span class="keep-together">送りつけるだけ。</span>
+            あとは「布告」してURLを<strong>一方的に</strong><span class="keep-together">送りつけるだけ。</span>
           </p>
           <dl class="tyrant-rules" aria-label="強制さんの掟">
             <div><dt>日程調整</dt><dd>しません（できません）</dd></div>
@@ -91,7 +91,7 @@
         <ul class="list">
           <li>主催者がイベントの日時を決めて、URLで共有します。</li>
           <li>日程調整はしません。日時は主催者が決めます。</li>
-          <li>受け取った人はURLを開いて見るだけ。出欠（参加する／参加しない／未定）を回答することもできます。ログインやアプリのインストールは不要です（発令する人は Google アカウントでのログインが必要です）。</li>
+          <li>受け取った人はURLを開いて見るだけ。出欠（参加する／参加しない／未定）を回答することもできます。ログインやアプリのインストールは不要です（布告する人は Google アカウントでのログインが必要です）。</li>
           <li>欠席した人に向けて、「主催者からのお言葉」（泣く子も黙る脅迫文。もちろん冗談で、中身はネコ・お菓子・応援など）を定型文から選んで添えられます。</li>
         </ul>
       </details>
@@ -126,8 +126,8 @@
           <li>相手が参加を断っても、不利益を与えないでください。</li>
           <li>職場などの立場や上下関係を利用して、参加を強要しないでください。</li>
           <li>名前・住所・電話番号などの個人情報、健康などの機微な情報、パスワードなどの認証情報、秘密情報は入力しないでください。</li>
-          <li>イベントの内容は Firebase（Google 提供のサービス）に保存され、URL にはイベントの番号（ID）だけが入ります。URL を知っている人は誰でも、内容と、発令した人の識別番号（Firebase UID）を見られますが、編集はできません。</li>
-          <li>発令したイベントは、現時点ではあとから削除・無効化できません。有効期限もありません。</li>
+          <li>イベントの内容は Firebase（Google 提供のサービス）に保存され、URL にはイベントの番号（ID）だけが入ります。URL を知っている人は誰でも、内容と、布告した人の識別番号（Firebase UID）を見られますが、編集はできません。</li>
+          <li>布告したイベントは、現時点ではあとから削除・無効化できません。有効期限もありません。</li>
         </ul>
       </details>
 
@@ -192,11 +192,14 @@
           <p class="help" id="f-target-help">50文字以内。例：いつものメンバー</p>
         </div>
 
-        <fieldset class="field fieldset">
+        <!-- 2026-12-22 改善12-B：定型文6件を縦のドラムロールで表示する。中身は従来どおりのラジオボタン（文面・順番・value・初期値 1 は変更なし）。
+             枠の中を上下にスクロール（スワイプ・ホイール）すると中央の1件に止まり、止まった1件が選択される。矢印キー（↑↓）・クリックでも選べる（app.js の initMessageDrum、styles.css の .choices-drum） -->
+        <fieldset class="field fieldset" aria-describedby="f-messageId-drum-help">
           <legend><span data-label="message">主催者からのお言葉</span> <span class="tag tag-required">必須</span></legend>
           <p class="help">欠席した人への泣く子も黙る脅迫文を、下の定型文から1つ選んでください。</p>
+          <p class="help help-drum" id="f-messageId-drum-help">上下にスクロールして、中央に止めた1つを選びます（↑↓キーでも選べます）。</p>
           <p class="error" id="f-messageId-error" hidden></p>
-          <div class="choices">
+          <div class="choices choices-drum" id="message-drum">
             <label class="choice"><input type="radio" name="messageId" value="1" checked><span>参加しなかったら、かわいいネコの写真を送るぞ。</span></label>
             <label class="choice"><input type="radio" name="messageId" value="2"><span>参加しなかったら、おすすめのお菓子を紹介するぞ。</span></label>
             <label class="choice"><input type="radio" name="messageId" value="3"><span>参加しなかったら、謎の応援メッセージを送るぞ。</span></label>
@@ -215,8 +218,8 @@
 
     <!-- ========== 画面3：発令前確認 ========== -->
     <section id="screen-confirm" class="screen" aria-labelledby="h-confirm" hidden>
-      <h1 id="h-confirm" tabindex="-1">発令前の確認</h1>
-      <p class="lead">内容と注意事項を確認してください。</p>
+      <h1 id="h-confirm" tabindex="-1">布告の確認</h1>
+      <p class="lead">この内容で布告しますか？ 内容と注意事項を確認してください。</p>
 
       <div class="card">
         <h2>イベント内容</h2>
@@ -235,9 +238,9 @@
         <summary><h2>保存と共有URLについて</h2></summary>
         <ul class="list">
           <li>URL を知っている人は誰でも、イベントの内容を見ることができます。</li>
-          <li>イベントの内容は Firebase（Google 提供のサービス）の Firestore に保存されます。保存するのは、上の内容と、発令した人を識別する番号（Firebase UID）です。メールアドレス・表示名・写真は保存しません。</li>
+          <li>イベントの内容は Firebase（Google 提供のサービス）の Firestore に保存されます。保存するのは、上の内容と、布告した人を識別する番号（Firebase UID）です。メールアドレス・表示名・写真は保存しません。</li>
           <li>識別番号（Firebase UID）も、URL を知っている人がデータとして取得できます（画面には表示しません）。</li>
-          <li>現時点では、発令したイベントを削除・無効化できません。有効期限もありません。</li>
+          <li>現時点では、布告したイベントを削除・無効化できません。有効期限もありません。</li>
           <li>個人情報・機微な情報・認証情報・秘密情報は入れないでください。</li>
         </ul>
       </details>
@@ -255,18 +258,18 @@
       <div class="op-status" id="confirm-status" aria-live="polite" hidden></div>
 
       <div class="actions actions-split">
-        <button type="button" class="btn btn-primary" id="btn-issue" disabled aria-describedby="safety-status">発令する</button>
+        <button type="button" class="btn btn-primary" id="btn-issue" disabled aria-describedby="safety-status">布告する</button>
         <button type="button" class="btn btn-secondary" id="btn-back-to-create" data-goto="screen-create">戻って修正する</button>
       </div>
     </section>
 
     <!-- ========== 画面4：発令完了 ========== -->
     <section id="screen-done" class="screen" aria-labelledby="h-done" hidden>
-      <h1 id="h-done" tabindex="-1">発令しました</h1>
+      <h1 id="h-done" tabindex="-1">布告しました！</h1>
       <p class="lead">日時は強制決定されました。あとは下のURLを、相手に一方的に送りつけるだけ。（受け取った人の参加・欠席は自由です）</p>
 
       <div class="notice notice-info" id="done-owner-note" role="note" hidden>
-        <p>このイベントの発令者（所有者）は、最初に発令を始めた Google アカウントです。現在ログイン中のアカウントは所有者ではないため、このイベントを編集できません。</p>
+        <p>このイベントの布告者（所有者）は、最初に布告を始めた Google アカウントです。現在ログイン中のアカウントは所有者ではないため、このイベントを編集できません。</p>
       </div>
 
       <div class="card">
@@ -313,10 +316,11 @@
              （1行目「調整しないアプリ、またの名を『強制さん』」／2行目「より、イベントが一方的に発令されました。」）
              2026-12-13 改善05：文面を「調整しない日程調整アプリ、強制さんより、イベントが発令されました。」に変更。
              位置・構成・「強制さん」だけ大きくする点・「強制さん」の直後で改行する点は同じ
-             （1行目「調整しない日程調整アプリ、強制さん」／2行目「より、イベントが発令されました。」） -->
+             （1行目「調整しない日程調整アプリ、強制さん」／2行目「より、イベントが発令されました。」）
+             2026-12-22 改善12-A：画面上の「発令」系の文言を「布告」系に変更。帯の2行目は「より、イベントが布告されました。」（文字数・構成は同じ） -->
         <div class="event-hero event-hero-simple">
           <div class="event-band">
-            <p class="event-kicker"><span class="event-kicker-line"><span>調整しない</span><span>日程調整アプリ、</span><span><strong class="event-app-name">強制さん</strong></span></span><span class="event-kicker-line"><span>より、イベントが</span><span>発令されました。</span></span></p>
+            <p class="event-kicker"><span class="event-kicker-line"><span>調整しない</span><span>日程調整アプリ、</span><span><strong class="event-app-name">強制さん</strong></span></span><span class="event-kicker-line"><span>より、イベントが</span><span>布告されました。</span></span></p>
           </div>
           <div class="event-body">
             <h1 id="h-view" tabindex="-1" data-field="title"></h1>
@@ -414,7 +418,7 @@
 
         <div class="card card-muted" id="owner-card" hidden>
           <h2>主催者の方へ</h2>
-          <p>編集しても URL は変わりません。このカードは、発令した本人がログインしているときだけ表示されます。</p>
+          <p>編集しても URL は変わりません。このカードは、布告した本人がログインしているときだけ表示されます。</p>
           <div class="actions">
             <button type="button" class="btn btn-secondary" id="btn-edit">このイベントを編集する</button>
           </div>
@@ -433,13 +437,13 @@
 
     <!-- ========== 画面6：ログイン ========== -->
     <section id="screen-login" class="screen" aria-labelledby="h-login" hidden>
-      <h1 id="h-login" tabindex="-1">発令にはログインが必要です</h1>
+      <h1 id="h-login" tabindex="-1">布告にはログインが必要です</h1>
 
       <details class="card collapsible">
         <summary><h2>ログインとデータの扱い</h2></summary>
         <ul class="list">
-          <li>イベントを発令するには、Googleアカウントでのログインが必要です。イベントを見るだけならログインは不要です。</li>
-          <li>発令すると、イベントの内容（イベント名・日時・場所・主催者名・対象者・メッセージの番号）と、発令した人を識別する番号（Firebase UID）が、Google が提供する Firebase のデータベース（Firestore）に保存されます。</li>
+          <li>イベントを布告するには、Googleアカウントでのログインが必要です。イベントを見るだけならログインは不要です。</li>
+          <li>布告すると、イベントの内容（イベント名・日時・場所・主催者名・対象者・メッセージの番号）と、布告した人を識別する番号（Firebase UID）が、Google が提供する Firebase のデータベース（Firestore）に保存されます。</li>
           <li>Googleログインで取得した表示名は、画面上部の表示にだけ使います。Firestore のイベントデータには、メールアドレス・表示名・写真を保存しません。</li>
           <li>共有URLを知っている人は、イベントの内容に加えて、この識別番号（Firebase UID）もデータとして取得できます（画面には表示しません）。識別番号はパスワードではなく、これだけであなたのアカウントにログインしたり、イベントを編集したりすることはできません。</li>
         </ul>

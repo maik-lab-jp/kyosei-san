@@ -52,6 +52,155 @@ messageRadios.forEach(function (radio) {
 });
 
 /* ------------------------------------------------------------
+ * 改善12-B（2026-12-22）：「主催者からのお言葉」の縦ドラムロール
+ * - 選択肢は従来どおりのラジオボタン（name="messageId"）。選んだ値の読み取り（readForm）・復元（fillForm）・保存は変えない。
+ * - 枠（#message-drum）の中を利用者がスクロールして止まったら、中央にいちばん近い1件を選択する（ラジオの checked を変え、change を送る）。
+ * - クリック・矢印キー（ラジオ標準の操作）で選択が変わったら、その1件を中央へスクロールする。
+ * - 画面の表示・幅の変化（ResizeObserver）では、選択中の1件を中央に置き直すだけで、選択は変えない。
+ * ------------------------------------------------------------ */
+var messageDrum = document.getElementById('message-drum');
+var drumUserScroll = false;  // 利用者の操作（タッチ・ホイール・マウス）によるスクロール中か
+var drumTouching = false;    // 指で枠に触れている間（離すまでは選択を確定しない）
+var drumSettleTimer = null;
+var drumRecenterTries = 0;   // クリック・矢印キーで選んだ後の、中央への置き直しの回数
+
+function prefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/** 選択中の1件を枠の中央へスクロールする（表示されていないときは何もしない）。 */
+function centerCheckedMessage(smooth) {
+  if (!messageDrum || messageDrum.clientHeight === 0) {
+    return;
+  }
+  var checked = messageRadios.filter(function (r) { return r.checked; })[0];
+  var item = checked && checked.closest('.choice');
+  if (!item) {
+    return;
+  }
+  var top = item.offsetTop + item.offsetHeight / 2 - messageDrum.clientHeight / 2;
+  messageDrum.scrollTo({ top: top, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+}
+
+/** 枠の中央にいちばん近い選択肢のラジオボタン。 */
+function nearestMessageRadio() {
+  var box = messageDrum.getBoundingClientRect();
+  var middle = box.top + messageDrum.clientTop + messageDrum.clientHeight / 2;
+  var best = null;
+  var bestDistance = Infinity;
+  messageRadios.forEach(function (radio) {
+    var r = radio.closest('.choice').getBoundingClientRect();
+    var d = Math.abs((r.top + r.bottom) / 2 - middle);
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = radio;
+    }
+  });
+  return best;
+}
+
+/** 選択中の1件の、枠の中央からのずれ（px）。 */
+function checkedMessageOffset() {
+  var checked = messageRadios.filter(function (r) { return r.checked; })[0];
+  if (!checked) {
+    return 0;
+  }
+  var box = messageDrum.getBoundingClientRect();
+  var r = checked.closest('.choice').getBoundingClientRect();
+  return (r.top + r.bottom) / 2 - (box.top + messageDrum.clientTop + messageDrum.clientHeight / 2);
+}
+
+/**
+ * スクロールが止まったら：
+ * - 利用者のスクロール（スワイプ・ホイールなど）なら、中央にいちばん近い1件を選択する。
+ * - クリック・矢印キーで選んだ直後なら、選択は変えず、選択中の1件が中央からずれていれば置き直す
+ *   （フォーカス移動に伴うブラウザのスクロール・スナップと重なった場合の補正。最大2回）。
+ */
+function settleMessageDrum() {
+  if (drumSettleTimer) {
+    clearTimeout(drumSettleTimer);
+    drumSettleTimer = null;
+  }
+  if (drumTouching || messageDrum.clientHeight === 0) {
+    return;
+  }
+  if (!drumUserScroll) {
+    if (drumRecenterTries < 2 && Math.abs(checkedMessageOffset()) > 2) {
+      drumRecenterTries++;
+      centerCheckedMessage(true);
+    }
+    return;
+  }
+  var radio = nearestMessageRadio();
+  if (radio && !radio.checked) {
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+
+function scheduleMessageDrumSettle() {
+  if (drumSettleTimer) {
+    clearTimeout(drumSettleTimer);
+  }
+  // scrollend に対応していないブラウザ向け：スクロールが 150ms 止まったら確定する
+  drumSettleTimer = setTimeout(settleMessageDrum, 150);
+}
+
+function initMessageDrum() {
+  if (!messageDrum) {
+    return;
+  }
+  var movedWhileTouching = false;
+  messageDrum.addEventListener('touchstart', function () {
+    drumUserScroll = true;
+    drumTouching = true;
+    movedWhileTouching = false;
+  }, { passive: true });
+  // 指を離したとき：スクロールしていたら、止まった位置で確定する（タップだけのときは、タップした選択肢の change に任せる）
+  var release = function () {
+    if (drumTouching) {
+      drumTouching = false;
+      if (movedWhileTouching) {
+        scheduleMessageDrumSettle();
+      }
+    }
+  };
+  messageDrum.addEventListener('touchend', release, { passive: true });
+  messageDrum.addEventListener('touchcancel', release, { passive: true });
+  messageDrum.addEventListener('wheel', function () { drumUserScroll = true; }, { passive: true });
+  messageDrum.addEventListener('mousedown', function () { drumUserScroll = true; });
+  messageDrum.addEventListener('scroll', function () {
+    if (drumTouching) {
+      movedWhileTouching = true;
+    }
+    scheduleMessageDrumSettle();
+  }, { passive: true });
+  messageDrum.addEventListener('scrollend', settleMessageDrum);
+
+  // 選択が変わったら（クリック・タップ・矢印キー、またはスクロールで止めた1件）、その1件を中央へ。
+  // この後のスクロール（中央への移動・ブラウザのスナップ）では選択を変えない
+  messageRadios.forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      if (radio.checked) {
+        drumUserScroll = false;
+        drumRecenterTries = 0;
+        centerCheckedMessage(true);
+      }
+    });
+  });
+
+  // 作成画面の表示（hidden の解除）・画面幅の変化：選択中の1件を中央に置き直す（選択は変えない）
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(function () {
+      drumUserScroll = false;
+      centerCheckedMessage(false);
+    }).observe(messageDrum);
+  }
+}
+
+initMessageDrum();
+
+/* ------------------------------------------------------------
  * Phase 3 の状態
  * ------------------------------------------------------------ */
 var currentEventId = null;     // 保存済みイベントのID（新規作成中は null）
@@ -530,11 +679,11 @@ var MESSAGE_TEXT = {
   'unauthorized-domain': 'このページからはログインできません。（開発者向け：承認済みドメインの設定を確認）',
   'network': '通信できませんでした。接続を確認して、もう一度お試しください。',
   'permission': 'この操作を行う権限がありません。',
-  'owner-mismatch': '最初に発令を始めたGoogleアカウントでログインしてください。別のアカウントでは、このイベントの発令を続けられません。',
+  'owner-mismatch': '最初に布告を始めたGoogleアカウントでログインしてください。別のアカウントでは、このイベントの布告を続けられません。',
   'not-found': 'イベントが見つかりません。URLが正しいか確認してください。',
   'invalid-id': 'URLが正しくありません。共有されたURLをもう一度確認してください。',
   'invalid-data': 'イベントのデータを正しく読み込めませんでした。',
-  'unavailable': '現在、ログイン・発令・イベントの表示が利用できません。通信環境を確認して、ページを再読み込みしてください。',
+  'unavailable': '現在、ログイン・布告・イベントの表示が利用できません。通信環境を確認して、ページを再読み込みしてください。',
   'timeout': '通信に時間がかかっています。「状態を確認する」を押してください。',
   'not-yet': 'まだ保存を確認できません。しばらくしてから「状態を確認する」を押してください。',
   'late-done': '保存が完了したようです。「状態を確認する」を押してください。',
@@ -641,7 +790,7 @@ function updateIssueButton() {
   issueButton.disabled = !ready || busy;
   backButton.disabled = busy;
   status.textContent = ready
-    ? '3項目すべて確認済みです。発令できます。'
+    ? '3項目すべて確認済みです。布告できます。'
     : 'あと' + remaining + '項目の確認が必要です。';
   status.classList.toggle('is-ready', ready);
 }
@@ -1707,11 +1856,11 @@ loginButton.addEventListener('click', function () {
       updateIssueButton();
       showScreen('screen-confirm');
       renderConfirmStatusOnEnter();
-      setStatus(confirmStatus, 'info', 'ログインしました。発令しています…');
+      setStatus(confirmStatus, 'info', 'ログインしました。布告しています…');
       issueEvent();
       return;
     }
-    backToConfirm('ログインしました。内容を確認して、もう一度『発令する』を押してください。');
+    backToConfirm('ログインしました。内容を確認して、もう一度『布告する』を押してください。');
   }, function (error) {
     loginButton.disabled = false;
     logError('signInWithGoogle', error);
