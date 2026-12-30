@@ -17,7 +17,7 @@ import { initializeApp, SDK_VERSION }
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
   initializeAuth, browserLocalPersistence, signInAnonymously }
   from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { getFirestore, collection, doc, setDoc, updateDoc, getDocFromServer, getDocsFromServer, serverTimestamp }
+import { getFirestore, collection, doc, setDoc, updateDoc, getDocFromServer, getDocsFromServer, serverTimestamp, deleteField }
   from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 export const EXPECTED_SDK_VERSION = '13.4.0';
@@ -56,14 +56,61 @@ const respondentApp = initializeApp(firebaseConfig, 'respondent');
 const respondentAuth = initializeAuth(respondentApp, { persistence: browserLocalPersistence });
 const respondentDb = getFirestore(respondentApp);
 
-/** イベントの内容7項目。これ以外の値は送らない。 */
-const CONTENT_KEYS = ['title', 'date', 'time', 'place', 'organizer', 'target', 'messageId'];
+/**
+ * イベントの内容6項目（必ず送る）。これと下の messageId・任意項目・messageIncluded 以外の値は送らない。
+ * 2026-12-27 改善13 お言葉掲載：messageId は「掲載しない」（messageIncluded: false）のときは送らない（pickContent）。
+ * 2026-12-27 強制レベル：forceLevel も送る（pickContent）。
+ */
+const CONTENT_KEYS = ['title', 'date', 'time', 'place', 'organizer', 'target'];
 
-function pickContent(content) {
+/**
+ * 2026-12-26 改善13：使ったときだけ保存する内容3項目。
+ *   deadline：出欠の回答期限（"YYYY-MM-DD"）。期限なしのときは項目自体を保存しない。
+ *   messageText：主催者からのお言葉を自分で入力したときの文面（messageId は 0）。定型文のときは保存しない。
+ *   freeComment：改善13 追加の自由コメント（任意・複数行）。未入力のときは保存しない。
+ *   （対象者 target は作成画面の入力欄を廃止したが、Firestore の必須項目なので CONTENT_KEYS に残す。値は app.js が決める）
+ * 使わないとき（空文字）に項目を持たないことで、改善13 より前のイベント（11項目）と同じ形のまま保存できる。
+ */
+const OPTIONAL_KEYS = ['deadline', 'messageText', 'freeComment'];
+
+/**
+ * 送る内容を作る。forUpdate が true のときは、空の任意項目を deleteField() にする
+ * （編集で「期限なし」「定型文」に戻したとき、前に保存した値を消すため。updateDoc は送らない項目を残すので）。
+ */
+function pickContent(content, forUpdate) {
   const out = {};
   CONTENT_KEYS.forEach(function (key) {
     out[key] = content[key];
   });
+  OPTIONAL_KEYS.forEach(function (key) {
+    const value = content[key];
+    if (typeof value === 'string' && value !== '') {
+      out[key] = value;
+    } else if (forUpdate) {
+      out[key] = deleteField();
+    }
+  });
+  // 2026-12-27 改善13 お言葉掲載（PM 決定 Q4=案A・Q6=6-A）：掲載するかどうかを messageIncluded（true／false）で必ず保存する。
+  //   掲載する（true）：messageId を保存する（自由入力のときは上の messageText も）。
+  //   掲載しない（false）：false だけを保存し、messageId・messageText は保存しない
+  //   （編集で「掲載しない」に変えたときは、前に保存した messageId・messageText を deleteField() で消す）。
+  // 改善13 最終追加の messageHidden は使わない（送らない）。
+  const included = content.messageIncluded === true;
+  out.messageIncluded = included;
+  if (included) {
+    out.messageId = content.messageId;
+  } else {
+    delete out.messageText;
+    if (forUpdate) {
+      out.messageId = deleteField();
+      out.messageText = deleteField();
+    }
+  }
+  // 2026-12-27 強制レベル（未公開）：forceLevel（saint／ordinary／tyrant）を必ず保存する。値と messageIncluded の組み合わせは app.js が決める
+  // （聖人 → false、暴君 → true）。正しくない値は送らない（新しい Rules 候補では新規作成が拒否される）
+  if (['saint', 'ordinary', 'tyrant'].indexOf(content.forceLevel) !== -1) {
+    out.forceLevel = content.forceLevel;
+  }
   return out;
 }
 
@@ -184,13 +231,13 @@ export function createEvent(eventId, content, ownerUid) {
   return setDoc(doc(db, 'events', eventId), data).catch(rethrow);
 }
 
-/** 内容7項目と updatedAt だけを更新する（ownerUid・createdAt・v は送らない）。 */
+/** 内容7項目（＋改善13 の任意2項目。空なら削除）と updatedAt だけを更新する（ownerUid・createdAt・v は送らない）。 */
 export function updateEvent(eventId, content, ownerUid) {
   const invalid = ownerError(ownerUid);
   if (invalid) {
     return Promise.reject(invalid);
   }
-  const data = pickContent(content);
+  const data = pickContent(content, true);
   data.updatedAt = serverTimestamp();
   return updateDoc(doc(db, 'events', eventId), data).catch(rethrow);
 }

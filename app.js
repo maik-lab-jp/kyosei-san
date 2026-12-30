@@ -16,22 +16,89 @@
 
 /* ------------------------------------------------------------
  * イベントデータ
- * { title, date: "YYYY-MM-DD", time: "HH:mm", place, organizer, target, messageId }
- *   - Firestore の内容7項目と同じ。ownerUid・createdAt・updatedAt・v は firebase-service.js 側で付ける。
+ * { title, date: "YYYY-MM-DD", time: "HH:mm", place, organizer, target, messageId, deadline, messageText }
+ *   - Firestore の内容7項目＋改善13（2026-12-26）の任意2項目。ownerUid・createdAt・updatedAt・v は firebase-service.js 側で付ける。
  *   - 任意項目（place / organizer / target）の未入力は "" に統一
- *   - messageId は 1〜6 の整数（欠席者向けメッセージの定型文ID。出欠回答とは別物）
+ *   - messageId は 1〜6 の整数（欠席者向けメッセージの定型文ID。出欠回答とは別物）。自分で入力したときは 0
+ *   - deadline：出欠の回答期限 "YYYY-MM-DD"。期限なしは ""（Firestore には項目自体を保存しない）
+ *   - messageText：messageId が 0 のときのお言葉の文面。定型文のときは ""（Firestore には保存しない）
+ *   - freeComment：改善13 追加（2026-12-26）の自由コメント（任意・複数行。改行は "\n"）。未入力は ""（Firestore には保存しない）
+ *   - target（対象者）：改善13 追加で作成画面の入力欄は廃止。Firestore の必須項目なので項目自体は残し、
+ *     新規作成は ""、改善13 より前のイベントを編集するときは、保存済みの値をそのまま引き継ぐ（formTarget）
+ *   - messageIncluded：2026-12-27 改善13 お言葉掲載（PM 決定 Q1〜Q6）。お言葉を閲覧画面に「掲載する」なら true、「掲載しない」なら false。
+ *     新しく保存するときは必ず true／false のどちらかを保存する（Q5=5-A。Rules 候補でも新規作成では必須）。
+ *     false のときは messageId・messageText を持たない（保存もしない。Q4=案A）。
+ *     項目が無いのは改善13 より前のイベントだけで、従来どおり掲載する（Q1=1-A。データは読むだけでは変えない）。
+ *     改善13 最終追加の messageHidden は廃止した（本番に保存されたことはない。Q6=6-A）
+ *   - forceLevel：2026-12-27 強制レベル（指示 20261227-1058-kyoseisan-force-level・未公開）。'saint'（聖人）／'ordinary'（凡人）／'tyrant'（暴君）。
+ *     新しく保存するときは必ず保存する。messageIncluded との組み合わせは決まっている：
+ *       聖人 → messageIncluded: false（日程の決定だけ。お言葉なし）／凡人 → true・false のどちらでもよい（お言葉は任意）／暴君 → true（お言葉は必須）
+ *     項目が無い旧イベントは forceLevelOf で決める（データは読むだけでは変えない）
+ *     2026-12-28 リリース前修正（20261228-KYOUSEISAN-PRE-RELEASE-001・PM 正式仕様）：旧イベントの編集は暴君、新規作成は未選択（必須）、
+ *     閲覧画面にもレベルを表示。編集で何も変えずに布告し直したときに書き込まないのは旧イベント（forceLevel なし）だけ（isLegacyEvent）
  * ------------------------------------------------------------ */
 var currentEvent = null;
+/** 編集を始めた時点のイベントデータ（保存済みの内容）。新規作成・別のイベントの読み込みでは null（2026-12-27） */
+var editBaseEvent = null;
 
-/** 入力項目の定義（基本仕様書 §6） */
+/** 入力項目の定義（基本仕様書 §6）。target は Firestore から読んだデータの検証だけに使う（作成画面に入力欄はない） */
 var TEXT_FIELDS = [
   { key: 'title', label: 'イベント名', required: true, max: 50 },
   { key: 'place', label: '場所', required: false, max: 100 },
   { key: 'organizer', label: '主催者名／ニックネーム', required: false, max: 30 },
   { key: 'target', label: '対象者', required: false, max: 50 }
 ];
-var FIELD_ORDER = ['title', 'date', 'time', 'place', 'organizer', 'target', 'messageId'];
-var CONTENT_KEYS = FIELD_ORDER;
+/** 作成画面にある1行の文字入力欄（改善13 追加で対象者を除いた） */
+var FORM_TEXT_FIELDS = TEXT_FIELDS.filter(function (f) { return f.key !== 'target'; });
+/** 検証・エラー表示の順番（作成画面の並び順） */
+var FIELD_ORDER = ['title', 'date', 'time', 'deadline', 'place', 'organizer', 'freeComment', 'forceLevel', 'messageDisplay', 'messageId', 'messageText'];
+/**
+ * イベントデータの項目。
+ * BASE_KEYS：Firestore に必ずある内容6項目。
+ * messageId：お言葉の番号。2026-12-27 から「掲載しない」（messageIncluded: false）のときは持たない（それ以外は必ずある）。
+ * OPTIONAL_KEYS：改善13 の任意の文字列3項目（使ったときだけ保存）。
+ */
+var BASE_KEYS = ['title', 'date', 'time', 'place', 'organizer', 'target'];
+var MESSAGE_ID_KEY = 'messageId';
+var OPTIONAL_KEYS = ['deadline', 'messageText', 'freeComment'];
+/** 2026-12-27 改善13 お言葉掲載：真偽値の項目（お言葉を掲載する true／掲載しない false。旧イベントには無い） */
+var FLAG_KEYS = ['messageIncluded'];
+/**
+ * 2026-12-27 強制レベル：保存する値 → 画面の表示名。
+ * 項目が無い旧イベントのレベル（forceLevelOf）：
+ *   messageIncluded も無い（改善13 より前。お言葉は必ずあった）→ 暴君（お言葉必須）として扱う。
+ *   messageIncluded だけある（改善13 お言葉掲載の版。本番には未公開）→ 凡人（お言葉任意）として扱う。
+ */
+var FORCE_LEVEL_KEY = 'forceLevel';
+var FORCE_LEVELS = { saint: '聖人', ordinary: '凡人', tyrant: '暴君' };
+
+function isForceLevel(value) {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(FORCE_LEVELS, value);
+}
+
+/** イベントの強制レベル（保存済みの値。無ければ上の決まりで決める）。 */
+function forceLevelOf(ev) {
+  if (!ev) {
+    return '';
+  }
+  if (isForceLevel(ev[FORCE_LEVEL_KEY])) {
+    return ev[FORCE_LEVEL_KEY];
+  }
+  return typeof ev.messageIncluded === 'boolean' ? 'ordinary' : 'tyrant';
+}
+/** 改善13-C：お言葉を自分で入力するときの messageId と、文面の最大文字数 */
+var CUSTOM_MESSAGE_ID = '0';
+var MESSAGE_TEXT_MAX = 50;
+/** 自由入力のお言葉に含めない文字（制御文字・書式文字・行区切り。Firestore Rules の候補と同じ考え方） */
+var FORBIDDEN_TEXT_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+/** 改善13 追加：自由コメントの最大文字数（改行1つを1文字と数える）と、含めない文字（上と同じ。ただし改行 "\n" だけは使える） */
+var FREE_COMMENT_MAX = 200;
+var FORBIDDEN_COMMENT_CHARS = /(?!\n)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+/**
+ * 作成画面で編集中のイベントの対象者（改善13 追加）。入力欄はないため、編集を始めたときに保存済みの値を覚えておき、
+ * 保存するときにそのまま送る（旧イベントの対象者を消さない）。新規作成では ""。
+ */
+var formTarget = '';
 var WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 /** 保存・読み込み・SDK 読み込み待ちのタイムアウト（Q4・G2） */
@@ -44,11 +111,53 @@ var form = document.getElementById('event-form');
 var errorSummary = document.getElementById('form-error-summary');
 var messageRadios = Array.prototype.slice.call(form.querySelectorAll('input[name="messageId"]'));
 
-/** messageId → 定型文の対応表。作成画面の radio を唯一の元データとして生成する。 */
+/** messageId → 定型文の対応表。作成画面の radio を唯一の元データとして生成する（7件目の「自分で入力する」は含めない）。 */
 var MESSAGES = {};
 messageRadios.forEach(function (radio) {
+  if (radio.value === CUSTOM_MESSAGE_ID) {
+    return;
+  }
   var label = radio.closest('label');
   MESSAGES[radio.value] = label ? label.textContent.trim() : '';
+});
+
+/* 改善13（2026-12-26）：回答期限の2択と、お言葉の自由入力欄 */
+var deadlineModeRadios = Array.prototype.slice.call(form.querySelectorAll('input[name="deadlineMode"]'));
+var deadlineField = document.getElementById('f-deadline-field');
+var messageTextField = document.getElementById('f-messageText-field');
+/* お言葉の「掲載する／掲載しない」（2026-12-27 改善13 お言葉掲載：新規作成の初期値は未選択） */
+var messageDisplayRadios = Array.prototype.slice.call(form.querySelectorAll('input[name="messageDisplay"]'));
+
+function checkedValue(radios) {
+  var checked = radios.filter(function (r) { return r.checked; })[0];
+  return checked ? checked.value : '';
+}
+
+/* 2026-12-27 お言葉の任意化：定型文・自分で入力の選択欄（「掲載する」のときだけ表示） */
+var messageSelectField = document.getElementById('f-message-select');
+/* 2026-12-27 強制レベル：3択と、お言葉の欄全体・「掲載する／掲載しない」の部分 */
+var forceLevelRadios = Array.prototype.slice.call(form.querySelectorAll('input[name="forceLevel"]'));
+var messageDisplayGroup = document.getElementById('f-messageDisplay-group');
+var messageDisplayChoices = document.getElementById('f-messageDisplay-choices');
+
+/**
+ * 「回答期限あり」のときだけ日付欄を、「自分で入力する」のときだけ文面の入力欄を表示する。
+ * 2026-12-27：お言葉の選択欄は「掲載する」を選んだときだけ表示する（未選択・「掲載しない」では隠し、選択・入力を求めない）。
+ * 2026-12-27 強制レベル：
+ *   未選択・聖人 → お言葉の欄ごと隠す／凡人 → 「掲載する／掲載しない」を出し、「掲載する」のときだけ選択欄を出す／
+ *   暴君 → 「掲載する／掲載しない」は出さず、選択欄を直接出す
+ */
+function updateConditionalFields() {
+  deadlineField.hidden = checkedValue(deadlineModeRadios) !== 'set';
+  messageTextField.hidden = checkedValue(messageRadios) !== CUSTOM_MESSAGE_ID;
+  var level = checkedValue(forceLevelRadios);
+  messageDisplayGroup.hidden = level !== 'ordinary' && level !== 'tyrant';
+  messageDisplayChoices.hidden = level !== 'ordinary';
+  messageSelectField.hidden = !(level === 'tyrant' || (level === 'ordinary' && checkedValue(messageDisplayRadios) === 'show'));
+}
+
+deadlineModeRadios.concat(messageRadios, messageDisplayRadios, forceLevelRadios).forEach(function (radio) {
+  radio.addEventListener('change', updateConditionalFields);
 });
 
 /* ------------------------------------------------------------
@@ -318,13 +427,37 @@ function getInput(key) {
 /** フォームから値を読み取る（文字列は前後の空白を除去）。 */
 function readForm() {
   var values = {};
-  TEXT_FIELDS.forEach(function (f) {
+  FORM_TEXT_FIELDS.forEach(function (f) {
     values[f.key] = String(getInput(f.key).value || '').trim();
   });
+  // 改善13 追加：自由コメント。改行は "\n" にそろえ、前後の空白・改行だけを取り除く（途中の改行は残す）
+  values.freeComment = normalizeComment(getInput('freeComment').value);
   values.date = String(getInput('date').value || '').trim();
   values.time = normalizeTime(String(getInput('time').value || '').trim());
   var checked = messageRadios.filter(function (r) { return r.checked; })[0];
   values.messageId = checked ? checked.value : '';
+  // 改善13：回答期限は「回答期限あり」のときだけ、お言葉の文面は「自分で入力する」のときだけ読む（それ以外は ""）
+  values.deadlineMode = checkedValue(deadlineModeRadios);
+  values.deadline = values.deadlineMode === 'set' ? String(getInput('deadline').value || '').trim() : '';
+  values.messageText = values.messageId === CUSTOM_MESSAGE_ID ? String(getInput('messageText').value || '').trim() : '';
+  // 2026-12-27 改善13 お言葉掲載：掲載の2択（'show'／'hide'／未選択 ''）。
+  // messageIncluded は「掲載する」なら true、「掲載しない」なら false、未選択なら null（検証で止める）。
+  values.messageDisplay = checkedValue(messageDisplayRadios);
+  values.messageIncluded = values.messageDisplay === 'show' ? true : (values.messageDisplay === 'hide' ? false : null);
+  // 2026-12-27 強制レベル：聖人は必ず「掲載しない」、暴君は必ず「掲載する」。凡人だけ上の2択で決める。未選択なら null（検証で止める）
+  values.forceLevel = checkedValue(forceLevelRadios);
+  if (values.forceLevel === 'saint') {
+    values.messageIncluded = false;
+  } else if (values.forceLevel === 'tyrant') {
+    values.messageIncluded = true;
+  } else if (values.forceLevel !== 'ordinary') {
+    values.messageIncluded = null;
+  }
+  // 「掲載する」以外では、お言葉の選択・文面を読まない（隠れている欄の中身は検証も保存もしない。Q4=案A）
+  if (values.messageIncluded !== true) {
+    values.messageId = '';
+    values.messageText = '';
+  }
   return values;
 }
 
@@ -355,6 +488,42 @@ function isValidMessageId(value) {
   return /^[1-9]\d*$/.test(String(value)) && Object.prototype.hasOwnProperty.call(MESSAGES, String(value));
 }
 
+/** 自由入力のお言葉の文面のエラー文（問題なければ ""）。作成フォームと、Firestore から読んだデータの検証で共通に使う。 */
+function messageTextError(value) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    return '主催者からのお言葉を入力してください（定型文を使うときは、上の一覧から選んでください）。';
+  }
+  if (value.length > MESSAGE_TEXT_MAX) {
+    return '主催者からのお言葉は' + MESSAGE_TEXT_MAX + '文字以内で入力してください（現在' + value.length + '文字）。';
+  }
+  if (FORBIDDEN_TEXT_CHARS.test(value)) {
+    return '主催者からのお言葉に使えない文字が含まれています。';
+  }
+  return '';
+}
+
+/** 改善13 追加：自由コメントの入力値を整える（改行を "\n" にそろえ、前後の空白・改行を除く）。 */
+function normalizeComment(raw) {
+  return String(raw || '').replace(/\r\n?/g, '\n').trim();
+}
+
+/**
+ * 改善13 追加：自由コメントのエラー文（問題なければ ""）。未入力（""）は問題なし。
+ * 作成フォームと、Firestore から読んだデータの検証で共通に使う（保存済みのデータは "" ではなく項目自体が無い）。
+ */
+function freeCommentError(value) {
+  if (typeof value !== 'string') {
+    return '自由コメントを正しく入力してください。';
+  }
+  if (value.length > FREE_COMMENT_MAX) {
+    return '自由コメントは' + FREE_COMMENT_MAX + '文字以内で入力してください（現在' + value.length + '文字。改行も1文字と数えます）。';
+  }
+  if (FORBIDDEN_COMMENT_CHARS.test(value)) {
+    return '自由コメントに使えない文字（タブなど）が含まれています。';
+  }
+  return '';
+}
+
 /**
  * 1項目を検証し、エラー文（問題なければ ""）を返す。
  * 文字数は HTML の maxlength と同じ数え方（String.length）にそろえる。
@@ -382,11 +551,61 @@ function validateField(key, values) {
     return isValidTime(value) ? '' : '開催時刻を正しく選択してください。';
   }
 
-  if (key === 'messageId') {
-    return isValidMessageId(value) ? '' : 'メッセージを選択肢から1つ選んでください。';
+  // 2026-12-27 改善13 お言葉掲載：掲載の2択は必須（未選択では布告できない）
+  // 2026-12-27 強制レベル：3択は必須。掲載の2択は凡人のときだけ必須（聖人・暴君・未選択では求めない）
+  if (key === 'forceLevel') {
+    return isForceLevel(value) ? '' : '強制レベル（聖人・凡人・暴君）を選んでください。';
+  }
+  if (key === 'messageDisplay') {
+    if (values.forceLevel !== 'ordinary') {
+      return '';
+    }
+    return value === 'show' || value === 'hide' ? '' : 'お言葉を掲載するかどうかを選んでください。';
   }
 
-  var def = TEXT_FIELDS.filter(function (f) { return f.key === key; })[0];
+  if (key === 'messageId') {
+    // 2026-12-27：「掲載する」を選んだときだけ選択を求める（未選択・「掲載しない」では求めない）
+    if (values.messageIncluded !== true) {
+      return '';
+    }
+    return isValidMessageId(value) || value === CUSTOM_MESSAGE_ID ? '' : 'メッセージを選択肢から1つ選んでください。';
+  }
+
+  // 改善13-B：回答期限（「回答期限あり」のときだけ検証。期限を過ぎた日付でも保存できる。開催日より後は不可）
+  if (key === 'deadline') {
+    if (values.deadlineMode !== 'set') {
+      return '';
+    }
+    if (getInput('deadline').validity && getInput('deadline').validity.badInput) {
+      return '回答期限の日付を正しく選択してください。';
+    }
+    if (value === '') {
+      return '回答期限の日付を選択してください（期限を設けないときは「期限なし」を選んでください）。';
+    }
+    if (!isValidDate(value)) {
+      return '回答期限の日付を正しく選択してください。';
+    }
+    if (isValidDate(values.date) && value > values.date) {
+      return '回答期限は開催日以前の日付にしてください。';
+    }
+    return '';
+  }
+
+  // 改善13-C：お言葉の自由入力（「自分で入力する」のときだけ検証）
+  if (key === 'messageText') {
+    // 2026-12-27：「掲載する」を選んだときだけ入力を求める
+    if (values.messageId !== CUSTOM_MESSAGE_ID || values.messageIncluded !== true) {
+      return '';
+    }
+    return messageTextError(value);
+  }
+
+  // 改善13 追加：自由コメント（任意。空欄でも布告できる）
+  if (key === 'freeComment') {
+    return freeCommentError(value);
+  }
+
+  var def = FORM_TEXT_FIELDS.filter(function (f) { return f.key === key; })[0];
   if (!def) {
     return '';
   }
@@ -415,9 +634,18 @@ function validate(values) {
  * エラー表示（作成フォーム）
  * ============================================================ */
 
-/** エラー表示の対象となる入力要素（messageId は radio 全部）。 */
+/** エラー表示の対象となる入力要素（messageId・messageDisplay は radio 全部）。 */
 function controlsFor(key) {
-  return key === 'messageId' ? messageRadios : [getInput(key)];
+  if (key === 'messageId') {
+    return messageRadios;
+  }
+  if (key === 'messageDisplay') {
+    return messageDisplayRadios;
+  }
+  if (key === 'forceLevel') {
+    return forceLevelRadios;
+  }
+  return [getInput(key)];
 }
 
 /** 各入力欄の元の aria-describedby を覚えておく（エラー解除時に戻すため）。 */
@@ -492,6 +720,10 @@ function focusFirstError(errors) {
   var target;
   if (key === 'messageId') {
     target = messageRadios.filter(function (r) { return r.checked; })[0] || messageRadios[0];
+  } else if (key === 'messageDisplay') {
+    target = messageDisplayRadios.filter(function (r) { return r.checked; })[0] || messageDisplayRadios[0];
+  } else if (key === 'forceLevel') {
+    target = forceLevelRadios.filter(function (r) { return r.checked; })[0] || forceLevelRadios[0];
   } else {
     target = getInput(key);
   }
@@ -508,11 +740,22 @@ function onFieldEdited(event) {
     return;
   }
   var key = event.target.name;
-  if (FIELD_ORDER.indexOf(key) === -1) {
+  // 改善13：連動する項目もあわせて検証し直す（期限の2択・開催日 → 回答期限、お言葉の選択 → 自由入力の文面）
+  // 2026-12-27：掲載する／掲載しない → お言葉の選択・自由入力の文面（「掲載しない」にしたらエラー表示を消す）
+  var RELATED = { deadlineMode: ['deadline'], date: ['date', 'deadline'], messageId: ['messageId', 'messageText'], messageDisplay: ['messageDisplay', 'messageId', 'messageText'], forceLevel: ['forceLevel', 'messageDisplay', 'messageId', 'messageText'] };
+  var keys = RELATED[key] || [key];
+  if (keys.some(function (k) { return FIELD_ORDER.indexOf(k) === -1; })) {
     return;
   }
   var values = readForm();
-  setFieldError(key, validateField(key, values));
+  keys.forEach(function (k) {
+    // 連動する項目は、すでに出しているエラーの更新・解除だけを行う（まだ触っていない欄に新しくエラーを出さない）
+    var el = document.getElementById('f-' + k + '-error');
+    if (k !== key && el && el.hidden) {
+      return;
+    }
+    setFieldError(k, validateField(k, values));
+  });
   // 概要は、まだエラーが残っている項目だけで作り直す
   var remaining = validate(values).filter(function (e) {
     var el = document.getElementById('f-' + e.key + '-error');
@@ -535,34 +778,94 @@ form.addEventListener('submit', function (event) {
 
 /** 検証済みの値からイベントデータを作る（データを作るのはこの関数だけ）。 */
 function buildEventFromForm(values) {
-  return {
+  var ev = {
     title: values.title,
     date: values.date,
     time: values.time,
     place: values.place,
     organizer: values.organizer,
-    target: values.target,
-    messageId: Number(values.messageId)
+    // 改善13 追加：対象者の入力欄は廃止。新規は ""、旧イベントの編集では保存済みの値をそのまま引き継ぐ
+    target: formTarget,
+    deadline: values.deadline,
+    messageText: values.messageText,
+    freeComment: values.freeComment,
+    // 2026-12-27 改善13 お言葉掲載：必ず true／false（未選択は検証で止めてあるので、ここには来ない）
+    messageIncluded: values.messageIncluded === true,
+    // 2026-12-27 強制レベル：必ず saint／ordinary／tyrant（未選択は検証で止めてある）
+    forceLevel: values.forceLevel
   };
+  // 「掲載しない」のときは messageId を持たない（messageText も readForm で "" にしてある。Q4=案A）
+  if (ev.messageIncluded) {
+    ev.messageId = Number(values.messageId);
+  }
+  return ev;
 }
 
-/** イベントデータ（7項目）の写しを作る。 */
+/**
+ * イベントデータの写しを作る（内容6項目・messageId・任意の文字列3項目・messageIncluded）。
+ * 任意の文字列3項目が無いデータ（改善13 より前に保存したイベント、または期限なし・定型文のイベント）は "" にそろえる。
+ * messageId は数値のときだけ写す（「掲載しない」のイベントには無い）。
+ * messageIncluded は真偽値のときだけ写す（項目が無い旧イベントは、無いまま。従来どおり掲載する）。
+ */
 function copyContent(ev) {
   var out = {};
-  CONTENT_KEYS.forEach(function (key) {
+  BASE_KEYS.forEach(function (key) {
     out[key] = ev[key];
   });
+  if (typeof ev[MESSAGE_ID_KEY] === 'number') {
+    out[MESSAGE_ID_KEY] = ev[MESSAGE_ID_KEY];
+  }
+  OPTIONAL_KEYS.forEach(function (key) {
+    out[key] = typeof ev[key] === 'string' ? ev[key] : '';
+  });
+  FLAG_KEYS.forEach(function (key) {
+    if (typeof ev[key] === 'boolean') {
+      out[key] = ev[key];
+    }
+  });
+  // 2026-12-27 強制レベル：正しい値のときだけ写す（項目が無い旧イベントは、無いまま）
+  if (isForceLevel(ev[FORCE_LEVEL_KEY])) {
+    out[FORCE_LEVEL_KEY] = ev[FORCE_LEVEL_KEY];
+  }
   return out;
 }
 
-/** 7項目がすべて完全に一致するか。 */
+/**
+ * 旧イベントか（forceLevel を持たない。改善13 より前の形・改善13 お言葉掲載の形）。
+ * 2026-12-28 リリース前修正：編集で何も変えずに布告し直したときに書き込まないのは、旧イベントだけ（issueUpdate）。
+ */
+function isLegacyEvent(ev) {
+  return !!ev && !isForceLevel(ev[FORCE_LEVEL_KEY]);
+}
+
+/** お言葉を掲載するイベントか（false のときだけ掲載しない。項目が無い旧イベントは従来どおり掲載する）。 */
+function isMessageIncluded(ev) {
+  return !!ev && ev.messageIncluded !== false;
+}
+
+/**
+ * 内容がすべて一致するか（任意の文字列3項目は、無い場合を "" として比べる）。
+ * 2026-12-27（Q1-2=1-2-A）：messageIncluded は、項目が無いこと（旧イベント）と true を同じ内容とみなす。
+ * そのため、旧イベントを編集で開いて何も変えずに布告し直しても「変更なし」となり、書き込まない（issueUpdate）。
+ */
 function sameContent(a, b) {
   if (!a || !b) {
     return false;
   }
-  return CONTENT_KEYS.every(function (key) {
-    return a[key] === b[key];
-  });
+  var x = copyContent(a);
+  var y = copyContent(b);
+  return BASE_KEYS.concat([MESSAGE_ID_KEY], OPTIONAL_KEYS).every(function (key) {
+    return x[key] === y[key];
+  }) && isMessageIncluded(x) === isMessageIncluded(y)
+    // 2026-12-27 強制レベル：forceLevel も、項目が無いときは forceLevelOf で決めたレベルとして比べる
+    // （旧イベントを編集で開いて何も変えずに布告し直しても、forceLevel を付けず、書き込まない）
+    && forceLevelOf(x) === forceLevelOf(y);
+}
+
+/** "2026-12-20" → "12月20日"（改善13-B：閲覧画面の「○月○日までに回答してください」用） */
+function formatMonthDay(value) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  return m ? Number(m[2]) + '月' + Number(m[3]) + '日' : '';
 }
 
 /** "2026-12-20" → "2026年12月20日（日）"（UTCではなくローカル日付として扱う） */
@@ -588,7 +891,15 @@ function renderEvent(ev) {
     place: ev.place,
     organizer: ev.organizer,
     target: ev.target,
-    message: MESSAGES[String(ev.messageId)] || ''
+    // 改善13-C：messageId が 0 のときは、自分で入力した文面を表示する（textContent で入れるので HTML としては解釈されない）
+    message: String(ev.messageId) === CUSTOM_MESSAGE_ID ? (ev.messageText || '') : (MESSAGES[String(ev.messageId)] || ''),
+    // 改善13-B：回答期限（確認・完了画面は年月日と曜日、閲覧画面は「○月○日」）。期限なしの行は data-row で隠れる
+    deadlineFull: ev.deadline ? formatDate(ev.deadline) : '',
+    deadlineShort: formatMonthDay(ev.deadline),
+    // 改善13 追加：自由コメント（改行は CSS の white-space: pre-wrap で表示。未入力の行・枠は data-row で隠れる）
+    freeComment: typeof ev.freeComment === 'string' ? ev.freeComment : '',
+    // 2026-12-27 強制レベル：確認・完了画面の表示名（聖人／凡人／暴君）。2026-12-28 から閲覧画面（#view-force-level）にも同じ名前を出す
+    forceLevel: FORCE_LEVELS[forceLevelOf(ev)] || ''
   };
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-field]'), function (el) {
@@ -602,6 +913,13 @@ function renderEvent(ev) {
     row.hidden = !ev[key];
   });
 
+  // 2026-12-27 改善13 お言葉掲載（Q3=3-B）：確認・完了画面の「主催者からのお言葉」の行は、「掲載しない」のときは行ごと出さない
+  // （「掲載しない」の行も置かない。どの画面にもお言葉の欄を出さない）
+  var messageIncluded = isMessageIncluded(ev);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-message-row]'), function (row) {
+    row.hidden = !messageIncluded;
+  });
+
   // 2026-12-13 改善11-A：閲覧画面の「イベント情報」カードは、場所・主催者・対象者がすべて未入力なら
   // カード全体を非表示にする（見出しだけが残らないようにする）。1項目でも入力があれば表示する。
   // 確認・完了画面のカードは対象外（従来どおり）。
@@ -609,19 +927,54 @@ function renderEvent(ev) {
   if (viewEventInfo) {
     viewEventInfo.hidden = !(ev.place || ev.organizer || ev.target);
   }
+
+  // 2026-12-26 改善13 最終追加：閲覧画面の「自由コメント＋主催者からのお言葉」カード。
+  // お言葉は messageIncluded が false のときだけ表示しない（項目が無い旧イベントは表示。2026-12-27）。
+  // 両方あるときだけ区切り線を入れ、片方だけなら区切り線なし、両方ないときはカードごと非表示にする。
+  var messageCard = document.getElementById('view-message-card');
+  if (messageCard) {
+    var hasComment = typeof ev.freeComment === 'string' && ev.freeComment !== '';
+    var showMessage = messageIncluded && display.message !== '';
+    document.getElementById('view-message-comment').hidden = !hasComment;
+    document.getElementById('view-message-heading').hidden = !showMessage;
+    document.getElementById('view-message-text').hidden = !showMessage;
+    document.getElementById('view-message-sep').hidden = !(hasComment && showMessage);
+    messageCard.hidden = !(hasComment || showMessage);
+  }
 }
 
 /** イベントデータをフォームに戻す（編集時）。 */
 function fillForm(ev) {
   form.reset();
-  TEXT_FIELDS.forEach(function (f) {
+  FORM_TEXT_FIELDS.forEach(function (f) {
     getInput(f.key).value = ev[f.key] || '';
   });
+  // 改善13 追加：対象者（入力欄なし）は覚えておいて保存時に引き継ぐ。自由コメントは入力欄に戻す
+  formTarget = typeof ev.target === 'string' ? ev.target : '';
+  getInput('freeComment').value = typeof ev.freeComment === 'string' ? ev.freeComment : '';
   getInput('date').value = ev.date || '';
   getInput('time').value = ev.time || '';
   messageRadios.forEach(function (r) {
     r.checked = r.value === String(ev.messageId);
   });
+  // 改善13：回答期限の2択・日付、お言葉の自由入力の文面を戻す
+  var hasDeadline = !!ev.deadline;
+  deadlineModeRadios.forEach(function (r) {
+    r.checked = r.value === (hasDeadline ? 'set' : 'none');
+  });
+  getInput('deadline').value = ev.deadline || '';
+  getInput('messageText').value = String(ev.messageId) === CUSTOM_MESSAGE_ID ? (ev.messageText || '') : '';
+  // 2026-12-27 改善13 お言葉掲載：掲載設定を戻す。false なら「掲載しない」（お言葉の選択は未選択のまま。保存していないため）。
+  // true と、項目が無い旧イベント（Q1=1-A）は「掲載する」に印を付ける
+  // 2026-12-27 強制レベル：レベルを戻す（旧イベントは forceLevelOf のレベル）。「掲載する／掲載しない」の印は凡人のときだけ付ける
+  var level = forceLevelOf(ev);
+  forceLevelRadios.forEach(function (r) {
+    r.checked = r.value === level;
+  });
+  messageDisplayRadios.forEach(function (r) {
+    r.checked = level === 'ordinary' && r.value === (isMessageIncluded(ev) ? 'show' : 'hide');
+  });
+  updateConditionalFields();
   hasTriedSubmit = false;
   clearErrors();
 }
@@ -630,21 +983,67 @@ function fillForm(ev) {
  * Firestore から読んだデータを検証する（フォームに依存しない）。
  * 11項目の過不足、型、文字数、空白だけのイベント名、日付・時刻、messageId、ownerUid、v を確認する。
  */
-var STORED_KEYS = CONTENT_KEYS.concat(['ownerUid', 'createdAt', 'updatedAt', 'v']);
+var STORED_KEYS = BASE_KEYS.concat(['ownerUid', 'createdAt', 'updatedAt', 'v']);
 
 function isTimestampLike(value) {
   return !!value && typeof value === 'object' && typeof value.toMillis === 'function';
 }
 
+/**
+ * 改善13（2026-12-26）：11項目は必ずあり、任意3項目（deadline・messageText・改善13 追加の freeComment）は有っても無くてもよい。それ以外の項目は認めない。
+ *   - deadline があるときは実在する日付 "YYYY-MM-DD"（開催日との前後は確認しない。保存済みのデータは表示を優先する）
+ *   - messageText があるときは messageId が 0（自由入力）で、文面は空白だけでなく 50 文字以内・禁止文字なし
+ *   - messageText が無いときは messageId が定型文の 1〜6
+ *   - messageIncluded（2026-12-27 改善13 お言葉掲載）があるときは真偽値。
+ *     false のときは messageId・messageText を持たない。true・項目なし（旧イベント）のときは上の2つの条件のとおり messageId がある
+ *   - messageHidden（改善13 最終追加の旧案。廃止）は認めない
+ * 改善13 より前に保存したイベント（11項目）は、従来どおり読み込める。
+ */
 function validateStoredEvent(data) {
   if (!data || typeof data !== 'object') {
     return false;
   }
   var keys = Object.keys(data);
-  if (keys.length !== STORED_KEYS.length) {
+  if (!keys.every(function (key) {
+    return STORED_KEYS.indexOf(key) !== -1 || key === MESSAGE_ID_KEY || OPTIONAL_KEYS.indexOf(key) !== -1 || FLAG_KEYS.indexOf(key) !== -1 || key === FORCE_LEVEL_KEY;
+  })) {
     return false;
   }
   if (!STORED_KEYS.every(function (key) { return Object.prototype.hasOwnProperty.call(data, key); })) {
+    return false;
+  }
+  var has = function (key) { return Object.prototype.hasOwnProperty.call(data, key); };
+  if (has('messageIncluded') && typeof data.messageIncluded !== 'boolean') {
+    return false;
+  }
+  // 2026-12-27 強制レベル：forceLevel があるときは3つの値のどれかで、messageIncluded も必ずあり、組み合わせが合っている
+  // （聖人 → false、暴君 → true、凡人 → どちらでもよい）。項目が無い旧イベントは従来どおり
+  if (has(FORCE_LEVEL_KEY)) {
+    if (!isForceLevel(data[FORCE_LEVEL_KEY]) || typeof data.messageIncluded !== 'boolean') {
+      return false;
+    }
+    if ((data[FORCE_LEVEL_KEY] === 'saint' && data.messageIncluded !== false)
+      || (data[FORCE_LEVEL_KEY] === 'tyrant' && data.messageIncluded !== true)) {
+      return false;
+    }
+  }
+  if (has('deadline') && !(typeof data.deadline === 'string' && isValidDate(data.deadline))) {
+    return false;
+  }
+  var messageOk;
+  if (data.messageIncluded === false) {
+    // 「掲載しない」：お言葉の番号・文面は持たない（Q4=案A）
+    messageOk = !has('messageId') && !has('messageText');
+  } else {
+    messageOk = has('messageText')
+      ? data.messageId === 0 && messageTextError(data.messageText) === ''
+      : typeof data.messageId === 'number' && Number.isInteger(data.messageId) && isValidMessageId(data.messageId);
+  }
+  if (!messageOk) {
+    return false;
+  }
+  // 改善13 追加：freeComment があるときは、空白・改行だけではない 200 文字以内の文字列（改行以外の禁止文字なし）
+  if (has('freeComment') && !(typeof data.freeComment === 'string' && data.freeComment.trim() !== '' && freeCommentError(data.freeComment) === '')) {
     return false;
   }
   var textOk = TEXT_FIELDS.every(function (f) {
@@ -657,7 +1056,6 @@ function validateStoredEvent(data) {
   return textOk
     && typeof data.date === 'string' && isValidDate(data.date)
     && typeof data.time === 'string' && isValidTime(data.time)
-    && typeof data.messageId === 'number' && Number.isInteger(data.messageId) && isValidMessageId(data.messageId)
     && typeof data.ownerUid === 'string' && data.ownerUid !== ''
     && isTimestampLike(data.createdAt)
     && isTimestampLike(data.updatedAt)
@@ -1241,6 +1639,16 @@ function issueUpdate() {
     checkUpdate();
     return;
   }
+  // 2026-12-27 改善13 お言葉掲載（Q1-2=1-2-A）：編集で内容が実質的に変わっていなければ書き込まない
+  // （旧イベントを開いて何も変えずに布告し直しても、messageIncluded を付けず、updatedAt も変えない）
+  // 2026-12-28 リリース前修正（20261228-KYOUSEISAN-PRE-RELEASE-001）：この「書き込まない」は旧イベント（forceLevel が無い）だけに限る。
+  // forceLevel があるイベントは、何も変えなくても従来（改善13 より前）どおり書き込む（updatedAt が新しくなる）
+  if (editBaseEvent && isLegacyEvent(editBaseEvent) && sameContent(editBaseEvent, currentEvent)) {
+    currentEvent = editBaseEvent;
+    setStatus(confirmStatus, null);
+    showDone();
+    return;
+  }
   sendUpdate();
 }
 
@@ -1486,6 +1894,7 @@ function showEventFromStore(id) {
       saveSession = null;
       updateState = null;
       ++updateAttempt;
+      editBaseEvent = null;
       currentEvent = copyContent(data);
       currentEventId = id;
       currentOwnerUid = data.ownerUid;
@@ -1553,6 +1962,7 @@ var responseNameInput = document.getElementById('r-name');
 var responseCommentInput = document.getElementById('r-comment');
 var responseAnswerRadios = Array.prototype.slice.call(responseForm.querySelectorAll('input[name="answer"]'));
 var responseSaveButton = document.getElementById('btn-response-save');
+var responseSaveLabel = document.getElementById('btn-response-save-label');
 var responseStatus = document.getElementById('response-status');
 var responseList = document.getElementById('response-list');
 var responseSummary = document.getElementById('response-summary');
@@ -1620,7 +2030,8 @@ function findMyResponse() {
 /** 自分の回答があれば、フォームに入れる（利用者が編集中のときは上書きしない）。 */
 function fillMyResponse() {
   var mine = findMyResponse();
-  responseSaveButton.textContent = mine ? '回答を変更する（任意）' : '回答する（任意）';
+  // 改善13 最終追加：ボタンの中に回答期限の表示（.btn-sub）があるので、文字だけを書き換える
+  responseSaveLabel.textContent = mine ? '回答を変更する（任意）' : '回答する（任意）';
   if (!mine || responseFormTouched) {
     return;
   }
@@ -1715,6 +2126,11 @@ function loadResponseList(eventId) {
       var kind = result.timeout || (result.error && result.error.kind === 'network') ? 'network' : 'other';
       setStatus(responseListStatus, 'error', '回答一覧を読み込めませんでした。' + messageFor(kind),
         [{ label: '再試行', onClick: function () { loadResponseList(eventId); } }]);
+      // 2026-12-30 簡素化修正：回答一覧は折りたたみ（初期状態は閉じる）なので、エラーと「再試行」が隠れないよう開く
+      var responseListBox = document.getElementById('view-response-list');
+      if (responseListBox) {
+        responseListBox.open = true;
+      }
       return;
     }
     responses = result.value;
@@ -1898,7 +2314,10 @@ function startNewEvent() {
   ++updateAttempt;
   updateIssueButton();
   setStatus(confirmStatus, null);
-  form.reset(); // HTMLの初期値（メッセージID 1 が選択）に戻る
+  editBaseEvent = null;
+  form.reset(); // HTMLの初期値（お言葉の掲載・お言葉はどちらも未選択、回答期限は「期限なし」、自由コメントは空）に戻る
+  formTarget = ''; // 改善13 追加：新規作成の対象者は常に ""
+  updateConditionalFields();
   hasTriedSubmit = false;
   clearErrors();
   showScreen('screen-create');
@@ -1910,6 +2329,8 @@ function startEdit() {
     return;
   }
   clearSafetyAck();
+  // 2026-12-27（Q1-2=1-2-A）：編集を始めた時点の内容（保存済みの内容）を覚えておき、布告のときに比べる
+  editBaseEvent = currentEvent;
   fillForm(currentEvent);
   showScreen('screen-create');
 }

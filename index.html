@@ -56,8 +56,9 @@
         <div class="hero-band">
           <!-- 2026-12-11 r2：口上は帯の青になじむ濃い青の地に、明朝体で重々しく。語のまとまりごとに折り返す
                2026-12-12 改善01：スマホ（320〜414px）で自然な2行になるよう、語のまとまりを細かくし、文字サイズを画面幅に合わせる（強制改行はしない）
-               2026-12-13 改善05：文面を「調整という概念を捨て、一方的に予定を送り付ける暴君アプリ、その名も」に変更 -->
-          <p class="hero-kicker"><span>調整という概念を捨て、</span><span>一方的に</span><span>予定を</span><span>送り付ける</span><span>暴君アプリ、</span><span>その名も</span></p>
+               2026-12-13 改善05：文面を「調整という概念を捨て、一方的に予定を送り付ける暴君アプリ、その名も」に変更
+               2026-12-28 リリース前修正：強制レベル「暴君」と重ならないよう「暴君アプリ」を「横暴なアプリ」に変更（ほかの文字・区切りは同じ） -->
+          <p class="hero-kicker"><span>調整という概念を捨て、</span><span>一方的に</span><span>予定を</span><span>送り付ける</span><span>横暴なアプリ、</span><span>その名も</span></p>
           <div class="hero-logo-wrap">
             <h1 id="h-top" tabindex="-1"><img class="hero-logo" src="assets/logo-top.svg" alt="強制さん" width="280" height="86"></h1>
             <span class="stamp stamp-hero" role="img" aria-label="強制決定"><span aria-hidden="true">強</span><span aria-hidden="true">制</span><span aria-hidden="true">決</span><span aria-hidden="true">定</span></span>
@@ -171,6 +172,22 @@
           </div>
         </div>
 
+        <!-- 2026-12-26 改善13-B：出欠の回答期限。初期値は「期限なし」。「回答期限あり」を選んだときだけ日付の入力欄を表示する。
+             期限を過ぎても回答ボタンは使える（無効化しない）。期限なしのときは保存データに回答期限を含めない（app.js・firebase-service.js） -->
+        <fieldset class="field fieldset" id="f-deadline-group">
+          <legend>出欠の回答期限 <span class="tag tag-optional">任意</span></legend>
+          <div class="choices choices-inline">
+            <label class="choice"><input type="radio" name="deadlineMode" value="none" checked><span>期限なし</span></label>
+            <label class="choice"><input type="radio" name="deadlineMode" value="set"><span>回答期限あり</span></label>
+          </div>
+          <div class="field field-sub" id="f-deadline-field" hidden>
+            <label for="f-deadline">回答期限の日付</label>
+            <input type="date" id="f-deadline" name="deadline" aria-describedby="f-deadline-help">
+            <p class="error" id="f-deadline-error" hidden></p>
+            <p class="help" id="f-deadline-help">開催日までの日付を選んでください。期限を過ぎても回答はできます。</p>
+          </div>
+        </fieldset>
+
         <div class="field">
           <label for="f-place">場所 <span class="tag tag-optional">任意</span></label>
           <input type="text" id="f-place" name="place" maxlength="100" autocomplete="off" aria-describedby="f-place-help">
@@ -185,28 +202,76 @@
           <p class="help" id="f-organizer-help">30文字以内。未入力でもかまいません（本名ではなくニックネーム推奨）。</p>
         </div>
 
+        <!-- 2026-12-26 改善13 追加：「対象者」欄を廃止し、任意・複数行の「自由コメント」欄を置く。
+             「主催者からのお言葉」とは別の項目（保存先は freeComment。未入力のときは保存しない）。
+             改善13 より前に保存したイベントの対象者は、編集・再保存しても消さずにそのまま残す（app.js の formTarget） -->
         <div class="field">
-          <label for="f-target">対象者 <span class="tag tag-optional">任意</span></label>
-          <input type="text" id="f-target" name="target" maxlength="50" autocomplete="off" aria-describedby="f-target-help">
-          <p class="error" id="f-target-error" hidden></p>
-          <p class="help" id="f-target-help">50文字以内。例：いつものメンバー</p>
+          <label for="f-freeComment">自由コメント <span class="tag tag-optional">任意</span></label>
+          <textarea id="f-freeComment" name="freeComment" rows="3" maxlength="200" placeholder="例：お久しぶりです！久しぶりに飲みましょう！" aria-describedby="f-freeComment-help"></textarea>
+          <p class="error" id="f-freeComment-error" hidden></p>
+          <p class="help" id="f-freeComment-help">200文字以内・改行できます。未入力でもかまいません。例：お久しぶりです！久しぶりに飲みましょう！</p>
         </div>
 
-        <!-- 2026-12-22 改善12-B：定型文6件を縦のドラムロールで表示する。中身は従来どおりのラジオボタン（文面・順番・value・初期値 1 は変更なし）。
+        <!-- 2026-12-22 改善12-B：定型文6件を縦のドラムロールで表示する。中身は従来どおりのラジオボタン（文面・順番・value は変更なし。初期値 1 の印は 2026-12-27 の改善13 お言葉掲載で外した）。
              枠の中を上下にスクロール（スワイプ・ホイール）すると中央の1件に止まり、止まった1件が選択される。矢印キー（↑↓）・クリックでも選べる（app.js の initMessageDrum、styles.css の .choices-drum） -->
-        <fieldset class="field fieldset" aria-describedby="f-messageId-drum-help">
+        <!-- 2026-12-27 改善13 お言葉掲載（指示 20261227-KYOUSEI-IMPROVEMENT13-IMPLEMENT-APPROVED。PM 決定 Q1〜Q6）：
+             最初に「掲載する／掲載しない」を選ぶ。新規作成の初期値は未選択（どちらにも印を付けない）で、未選択のままでは布告できない。
+             定型文・自分で入力の選択欄（#f-message-select）は「掲載する」を選んだときだけ表示し、そのときだけ選択・入力を必須にする。
+             定型文1にも初めから印を付けない（Q2=2-A）。「掲載しない」では選択・入力をしなくても布告できる。
+             保存は messageIncluded（true／false）。掲載しないときは false だけを保存し、messageId・messageText は保存しない（Q4=案A）。
+             旧イベント（messageIncluded なし）を編集で開くと「掲載する」に印が付く（Q1=1-A。app.js の fillForm） -->
+        <!-- 2026-12-27 強制レベル（指示 20261227-1058-kyoseisan-force-level・未公開）：お言葉の欄の前に「聖人／凡人／暴君」の3択を置く。
+             新規作成の初期値は未選択で、未選択のままでは布告できない（未選択の間はお言葉の欄を出さない）。保存は forceLevel（saint／ordinary／tyrant）。
+             ・聖人（saint）：日程の決定だけ。お言葉の欄を出さず、messageIncluded: false で保存する（messageId・messageText は保存しない）
+             ・凡人（ordinary）：お言葉は任意。上の「掲載する／掲載しない」を選ぶ（改善13 お言葉掲載と同じ動き）
+             ・暴君（tyrant）：お言葉は必須。「掲載する／掲載しない」は出さず、お言葉の選択欄を直接出す（messageIncluded: true で保存する）
+             旧イベント（forceLevel なし）の扱いは app.js の forceLevelOf を参照 -->
+        <fieldset class="field fieldset" id="f-forceLevel-group">
+          <legend>強制レベル <span class="tag tag-required">必須</span></legend>
+          <div class="choices" role="radiogroup" aria-label="強制レベル" aria-describedby="f-forceLevel-help">
+            <label class="choice"><input type="radio" name="forceLevel" value="saint"><span><strong>聖人</strong>：日程の決定だけを布告する（主催者からのお言葉なし）</span></label>
+            <label class="choice"><input type="radio" name="forceLevel" value="ordinary"><span><strong>凡人</strong>：主催者からのお言葉は任意（掲載する／しないを選ぶ）</span></label>
+            <label class="choice"><input type="radio" name="forceLevel" value="tyrant"><span><strong>暴君</strong>：主催者からのお言葉は必須</span></label>
+          </div>
+          <p class="error" id="f-forceLevel-error" hidden></p>
+          <p class="help" id="f-forceLevel-help">どこまで強制するかを選んでください。どのレベルでも、相手の参加・欠席は自由です。</p>
+        </fieldset>
+
+        <fieldset class="field fieldset" id="f-messageDisplay-group" hidden>
           <legend><span data-label="message">主催者からのお言葉</span> <span class="tag tag-required">必須</span></legend>
-          <p class="help">欠席した人への泣く子も黙る脅迫文を、下の定型文から1つ選んでください。</p>
+          <!-- 2026-12-27 強制レベル：「掲載する／掲載しない」（この div から help まで）は凡人のときだけ出す（app.js の updateConditionalFields） -->
+          <div id="f-messageDisplay-choices">
+          <div class="choices choices-inline" role="radiogroup" aria-label="主催者からのお言葉の掲載" aria-describedby="f-messageDisplay-help">
+            <label class="choice"><input type="radio" name="messageDisplay" value="show"><span>掲載する</span></label>
+            <label class="choice"><input type="radio" name="messageDisplay" value="hide"><span>掲載しない</span></label>
+          </div>
+          <p class="error" id="f-messageDisplay-error" hidden></p>
+          <p class="help" id="f-messageDisplay-help">閲覧画面にお言葉を掲載するかどうかを選んでください。「掲載しない」を選ぶと、お言葉を選ばずにそのまま布告できます。</p>
+          </div><!-- /#f-messageDisplay-choices -->
+
+          <div class="field field-sub" id="f-message-select" role="group" aria-labelledby="f-messageId-label" aria-describedby="f-messageId-drum-help" hidden>
+          <p class="field-sub-label" id="f-messageId-label">お言葉を選ぶ <span class="tag tag-required">必須</span></p>
+          <p class="help">欠席した人への泣く子も黙る脅迫文を、下の定型文から1つ選ぶか、「自分で入力する」を選んで入力してください。</p>
           <p class="help help-drum" id="f-messageId-drum-help">上下にスクロールして、中央に止めた1つを選びます（↑↓キーでも選べます）。</p>
           <p class="error" id="f-messageId-error" hidden></p>
           <div class="choices choices-drum" id="message-drum">
-            <label class="choice"><input type="radio" name="messageId" value="1" checked><span>参加しなかったら、かわいいネコの写真を送るぞ。</span></label>
+            <label class="choice"><input type="radio" name="messageId" value="1"><span>参加しなかったら、かわいいネコの写真を送るぞ。</span></label>
             <label class="choice"><input type="radio" name="messageId" value="2"><span>参加しなかったら、おすすめのお菓子を紹介するぞ。</span></label>
             <label class="choice"><input type="radio" name="messageId" value="3"><span>参加しなかったら、謎の応援メッセージを送るぞ。</span></label>
             <label class="choice"><input type="radio" name="messageId" value="4"><span>参加しなかったら、かわいい動物動画をお届けするぞ。</span></label>
             <label class="choice"><input type="radio" name="messageId" value="5"><span>参加しなかったら、あなたの幸運を祈る呪文を送るぞ。</span></label>
             <label class="choice"><input type="radio" name="messageId" value="6"><span>参加しなかったら、次回会ったときに笑顔で迎えるぞ。</span></label>
+            <!-- 2026-12-26 改善13-C：自由入力。定型文6件の後ろに7件目として追加（value="0"。定型文6件の文面・順番・value は変更なし）。
+                 選んだときだけ、下の入力欄を表示する。保存時は messageId: 0 と本文 messageText を保存する -->
+            <label class="choice choice-custom"><input type="radio" name="messageId" value="0"><span>自分で入力する</span></label>
           </div>
+          <div class="field field-sub" id="f-messageText-field" hidden>
+            <label for="f-messageText"><span data-label="message">主催者からのお言葉</span>（自由入力）</label>
+            <input type="text" id="f-messageText" name="messageText" maxlength="50" autocomplete="off" aria-describedby="f-messageText-help">
+            <p class="error" id="f-messageText-error" hidden></p>
+            <p class="help" id="f-messageText-help">50文字以内。相手を傷つけない、軽い冗談にしてください（例：参加しなかったら、おみやげ話をせがむぞ。）。布告の前の安全確認3項目は、自由入力でも必須です。</p>
+          </div>
+          </div><!-- /#f-message-select（差分を小さくするため、中の行の字下げは変えていない） -->
         </fieldset>
 
         <div class="actions actions-split">
@@ -226,10 +291,15 @@
         <dl class="details">
           <div><dt>イベント名</dt><dd data-field="title"></dd></div>
           <div><dt>開催日時</dt><dd class="dd-stamped"><span data-field="datetime"></span><span class="stamp stamp-sm" role="img" aria-label="強制決定"><span aria-hidden="true">強</span><span aria-hidden="true">制</span><span aria-hidden="true">決</span><span aria-hidden="true">定</span></span></dd></div>
+          <div data-row="deadline"><dt>回答期限</dt><dd data-field="deadlineFull"></dd></div>
           <div data-row="place"><dt>場所</dt><dd data-field="place"></dd></div>
           <div data-row="organizer"><dt>主催者</dt><dd data-field="organizer"></dd></div>
           <div data-row="target"><dt>対象者</dt><dd data-field="target"></dd></div>
-          <div><dt><span data-label="message">主催者からのお言葉</span></dt><dd data-field="message"></dd></div>
+          <div data-row="freeComment"><dt>自由コメント</dt><dd class="dd-multiline" data-field="freeComment"></dd></div>
+          <!-- 2026-12-27 強制レベル：確認・完了画面に表示する（旧イベントは app.js の forceLevelOf で決めたレベル）。2026-12-28 から閲覧画面にも出す（#view-force-level） -->
+          <div><dt>強制レベル</dt><dd data-field="forceLevel"></dd></div>
+          <!-- 2026-12-27 改善13 お言葉掲載（Q3=3-B）：「掲載しない」（messageIncluded: false）のときは、この行ごと出さない（app.js の renderEvent） -->
+          <div data-message-row><dt><span data-label="message">主催者からのお言葉</span></dt><dd data-field="message"></dd></div>
         </dl>
       </div>
 
@@ -249,7 +319,7 @@
         <legend>安全確認（3項目すべて必須）</legend>
         <label class="check"><input type="checkbox" class="safety-check"><span>相手が参加を断っても不利益を与えない。</span></label>
         <label class="check"><input type="checkbox" class="safety-check"><span>職場等の立場・権力関係を利用して参加を強要しない。</span></label>
-        <label class="check"><input type="checkbox" class="safety-check"><span>メッセージは相手を傷つけない軽い冗談である。</span></label>
+        <label class="check"><input type="checkbox" class="safety-check"><span>布告の内容（イベント名・コメント・お言葉）は、相手を傷つけない軽い冗談の範囲である。</span></label>
         <p class="help">この確認は利用ルールの確認であり、法的な免責を保証するものではありません。</p>
       </fieldset>
 
@@ -288,10 +358,15 @@
         <dl class="details">
           <div><dt>イベント名</dt><dd data-field="title"></dd></div>
           <div><dt>開催日時</dt><dd class="dd-stamped"><span data-field="datetime"></span><span class="stamp stamp-sm r2" role="img" aria-label="強制決定"><span aria-hidden="true">強</span><span aria-hidden="true">制</span><span aria-hidden="true">決</span><span aria-hidden="true">定</span></span></dd></div>
+          <div data-row="deadline"><dt>回答期限</dt><dd data-field="deadlineFull"></dd></div>
           <div data-row="place"><dt>場所</dt><dd data-field="place"></dd></div>
           <div data-row="organizer"><dt>主催者</dt><dd data-field="organizer"></dd></div>
           <div data-row="target"><dt>対象者</dt><dd data-field="target"></dd></div>
-          <div><dt><span data-label="message">主催者からのお言葉</span></dt><dd data-field="message"></dd></div>
+          <div data-row="freeComment"><dt>自由コメント</dt><dd class="dd-multiline" data-field="freeComment"></dd></div>
+          <!-- 2026-12-27 強制レベル：確認・完了画面に表示する（旧イベントは app.js の forceLevelOf で決めたレベル）。2026-12-28 から閲覧画面にも出す（#view-force-level） -->
+          <div><dt>強制レベル</dt><dd data-field="forceLevel"></dd></div>
+          <!-- 2026-12-27 改善13 お言葉掲載（Q3=3-B）：「掲載しない」（messageIncluded: false）のときは、この行ごと出さない（app.js の renderEvent） -->
+          <div data-message-row><dt><span data-label="message">主催者からのお言葉</span></dt><dd data-field="message"></dd></div>
         </dl>
       </div>
 
@@ -317,53 +392,59 @@
              2026-12-13 改善05：文面を「調整しない日程調整アプリ、強制さんより、イベントが発令されました。」に変更。
              位置・構成・「強制さん」だけ大きくする点・「強制さん」の直後で改行する点は同じ
              （1行目「調整しない日程調整アプリ、強制さん」／2行目「より、イベントが発令されました。」）
-             2026-12-22 改善12-A：画面上の「発令」系の文言を「布告」系に変更。帯の2行目は「より、イベントが布告されました。」（文字数・構成は同じ） -->
+             2026-12-22 改善12-A：画面上の「発令」系の文言を「布告」系に変更。帯の2行目は「より、イベントが布告されました。」（文字数・構成は同じ）
+             2026-12-30 簡素化修正（20261229-KYOUSEISAN-SIMPLIFICATION-FIX-001・PM承認）：濃い青の帯と2行の文を削除し、
+             「強制さん」の1.5倍の拡大もやめる。イベント名の上に、イベント名より目立たない小さな灰色の1行だけを置く（320px でも1行に収まる長さ）。
+             画面上部のロゴ（.site-header）はそのまま -->
         <div class="event-hero event-hero-simple">
-          <div class="event-band">
-            <p class="event-kicker"><span class="event-kicker-line"><span>調整しない</span><span>日程調整アプリ、</span><span><strong class="event-app-name">強制さん</strong></span></span><span class="event-kicker-line"><span>より、イベントが</span><span>布告されました。</span></span></p>
-          </div>
           <div class="event-body">
+            <p class="event-kicker">強制さんより、イベントが布告されました。</p>
             <h1 id="h-view" tabindex="-1" data-field="title"></h1>
             <div class="event-when-box">
               <p class="event-when"><span class="event-when-label">開催日時</span><span data-field="date"></span> <span class="event-time" data-field="time"></span></p>
               <span class="stamp stamp-event" role="img" aria-label="強制決定"><span aria-hidden="true">強</span><span aria-hidden="true">制</span><span aria-hidden="true">決</span><span aria-hidden="true">定</span></span>
             </div>
+            <!-- 2026-12-26 改善13-A：「欠席は自由です」の一言と、回答期限（ある場合のみ）を、日時のすぐ下に置く。
+                 「欠席は自由です」の説明文（緑の枠の折りたたみ）は削除せず、画面の下部へ移した（#view-free-note） -->
+            <!-- 2026-12-30 簡素化修正：画面下部にもう1つあった「欠席は自由です」の折りたたみ（#view-free-note）と重なっていたため、1つにまとめる。
+                 この一言（緑の文字・✓）は常に見えるまま、押すと同じ説明文（文面は変更なし）が開く。初期状態は閉じる -->
+            <details class="event-free-note" id="view-free-note">
+              <summary class="event-free-line"><span class="notice-icon" aria-hidden="true">✓</span><span class="notice-summary-text">欠席は自由です</span></summary>
+              <p class="event-free-text">「強制決定」は日時の話だけ。来るかどうかは、あなたが自由に決めてください。参加しなくても、不利益や責めはいっさいありません。「強制」はただの冗談です。</p>
+            </details>
+            <!-- 2026-12-28 リリース前修正（20261228-KYOUSEISAN-PRE-RELEASE-001）：強制レベルを閲覧画面にも表示する（「欠席は自由です」の直下）。
+                 旧イベント（forceLevel なし）は app.js の forceLevelOf で決めたレベル（改善13 より前の形は暴君） -->
+            <p class="event-force-level" id="view-force-level">強制レベル：<strong data-field="forceLevel"></strong></p>
+            <!-- 2026-12-26 改善13 最終追加：回答期限はここに独立して表示せず、出欠の回答ボタンの中に表示する（#btn-response-save）。
+                 自由コメントは、主催者からのお言葉と同じカード（#view-message-card）へ移した -->
           </div>
         </div>
 
-        <!-- 2026-12-13 改善09：「欠席は自由です」を折りたたみ（details/summary）にする。初期状態は閉じる。説明文は変更なし。
-             見出しの文字と緑の配色はそのまま（閉じていても「欠席は自由です」は常に見える）。開閉はキーボード（Enter／Space）でもできる -->
-        <details class="notice notice-free notice-collapsible">
-          <summary class="notice-title"><span class="notice-icon" aria-hidden="true">✓</span><span class="notice-summary-text">欠席は自由です</span></summary>
-          <p>「強制決定」は日時の話だけ。来るかどうかは、あなたが自由に決めてください。参加しなくても、不利益や責めはいっさいありません。「強制」はただの冗談です。</p>
-        </details>
-
-        <!-- 2026-12-13 改善09：アプリの説明（画面下の #view-explain。トップからの複製）へ移る、小さな文字リンク。
-             押すと該当の折りたたみを開き、見出しが見える位置へ移動して、見出し（summary）にフォーカスを移す（app.js の openExplainSection）。
-             URL の hash（#event=…）を変えないよう、a ではなく button を使う -->
-        <p class="explain-links"><button type="button" class="explain-link" data-open-explain="about" aria-controls="view-explain-about">どんなアプリ？</button><span class="explain-links-sep" aria-hidden="true">／</span><button type="button" class="explain-link" data-open-explain="usage" aria-controls="view-explain-usage">たとえば、こんな使い方</button></p>
-
-        <!-- 2026-12-13 改善11-A：場所・主催者・対象者がすべて未入力のときは、このカード全体を非表示にする
-             （見出し「イベント情報」だけが残らないようにする。app.js の renderEvent）。1項目でも入力があれば従来どおり表示 -->
-        <div class="card" id="view-event-info">
-          <h2>イベント情報</h2>
-          <dl class="details">
-            <div data-row="place"><dt>場所</dt><dd data-field="place"></dd></div>
-            <div data-row="organizer"><dt>主催者</dt><dd data-field="organizer"></dd></div>
-            <div data-row="target"><dt>対象者</dt><dd data-field="target"></dd></div>
-          </dl>
-        </div>
-
+        <!-- 2026-12-26 改善13-A：表示順は「布告の帯 → イベント名 → 開催日時・強制決定の印 → 欠席は自由です → 回答期限 → 主催者からのお言葉 → 出欠の回答」。
+             （改善13 最終追加で「欠席は自由です → 自由コメント＋主催者からのお言葉のカード → 出欠の回答（ボタンの中に回答期限）」に変更）
+             イベント情報（場所・主催者・対象者）・回答一覧・説明文・緑の枠・文字リンクは、出欠の回答の後ろへ移した（中身・動作は変更なし） -->
         <!-- 2026-12-13 改善09：見出しと本文を、端末標準の明朝体＋CSS（太さ・字間・にじみの影）で威圧的な書体にする（styles.css の .message-card） -->
-        <div class="card message-card">
-          <h2><span data-label="message">主催者からのお言葉</span></h2>
-          <p class="message-text" data-field="message"></p>
+        <!-- 2026-12-26 改善13 最終追加：自由コメントと主催者からのお言葉を同じカードに入れる（app.js の renderEvent）。
+             ・両方あるときだけ、間に区切り線（.message-sep）を入れる。片方だけなら区切り線なし。両方ないときはカードごと非表示
+             ・お言葉は「掲載しない」（2026-12-27 から messageIncluded: false）のとき表示しない。項目が無い旧イベントは従来どおり表示
+             ・自由コメントの改行はそのまま表示する（textContent で入れるので HTML としては解釈されない） -->
+        <div class="card message-card" id="view-message-card">
+          <div class="event-comment" id="view-message-comment" data-row="freeComment">
+            <h2 class="visually-hidden">自由コメント</h2>
+            <p class="event-comment-text" data-field="freeComment"></p>
+          </div>
+          <hr class="message-sep" id="view-message-sep">
+          <!-- 2026-12-30 簡素化修正：大きな見出しの表示をやめ、同じ要素を小さな灰色のラベルとして表示する（文言・読み上げ上の見出しは同じ）。
+               本文の明朝体・縁取り・にじみの影は外して通常の書体にする（styles.css）。「掲載しない」ときはラベル・本文とも出さない（app.js、変更なし） -->
+          <h2 class="message-label" id="view-message-heading"><span data-label="message">主催者からのお言葉</span></h2>
+          <p class="message-text" id="view-message-text" data-field="message"></p>
         </div>
 
         <!-- Phase 4-B：出欠の回答（回答者は匿名認証。Google ログインは不要） -->
         <div class="card" id="response-card">
           <h2 id="h-response">出欠の回答</h2>
-          <p class="help">回答は任意です。回答しなくても、不利益はいっさいありません。</p>
+          <!-- 2026-12-30 簡素化修正：「回答は任意です。回答しなくても、不利益はいっさいありません。」の説明文は、
+               ボタンの「回答する（任意）」と、上の「欠席は自由です」の説明（不利益はいっさいありません）と重なるため削除 -->
           <form class="form" id="response-form" novalidate aria-labelledby="h-response">
             <fieldset class="field fieldset">
               <legend>回答 <span class="tag tag-required">必須</span></legend>
@@ -388,20 +469,37 @@
             </div>
             <div class="op-status" id="response-status" aria-live="polite" hidden></div>
             <div class="actions">
-              <button type="button" class="btn btn-primary" id="btn-response-save">回答する（任意）</button>
+              <!-- 2026-12-26 改善13 最終追加：回答期限があるときだけ、ボタンの中に「○月○日までに回答してください」を表示する。
+                   期限を過ぎてもボタンは無効にしない（期限は表示だけ） -->
+              <button type="button" class="btn btn-primary btn-stacked" id="btn-response-save"><span class="btn-main" id="btn-response-save-label">回答する（任意）</span><span class="btn-sub" data-row="deadline"><span data-field="deadlineShort"></span>までに回答してください</span></button>
             </div>
           </form>
         </div>
 
-        <div class="card">
-          <h2>回答一覧</h2>
-          <p class="response-summary" id="response-summary"></p>
+        <!-- 2026-12-13 改善11-A：場所・主催者・対象者がすべて未入力のときは、このカード全体を非表示にする
+             （見出し「イベント情報」だけが残らないようにする。app.js の renderEvent）。1項目でも入力があれば従来どおり表示
+             2026-12-26 改善13-A：出欠の回答の後ろへ移動（中身は変更なし）
+             2026-12-30 簡素化修正：回答より下を折りたたみ中心にするため、「回答の公開範囲について」と同じ折りたたみ（.collapsible）にする。
+             初期状態は閉じる。中身（場所・主催者・対象者）と、全項目が未入力ならカードごと隠す動作は変更なし -->
+        <details class="card collapsible" id="view-event-info">
+          <summary><h2>イベント情報</h2></summary>
+          <dl class="details">
+            <div data-row="place"><dt>場所</dt><dd data-field="place"></dd></div>
+            <div data-row="organizer"><dt>主催者</dt><dd data-field="organizer"></dd></div>
+            <div data-row="target"><dt>対象者</dt><dd data-field="target"></dd></div>
+          </dl>
+        </details>
+
+        <!-- 2026-12-30 簡素化修正：回答一覧も折りたたみにする（初期状態は閉じる）。件数（参加する ○人・…）は見出しの下に常に表示する。
+             読み込みに失敗したときは、エラーと「再読み込み」が見えるよう自動で開く（app.js の loadResponses）。一覧・更新ボタンの動作は変更なし -->
+        <details class="card collapsible collapsible-with-sub" id="view-response-list">
+          <summary><h2>回答一覧</h2><span class="response-summary" id="response-summary"></span></summary>
           <div class="op-status" id="response-list-status" aria-live="polite" hidden></div>
           <ul class="response-list" id="response-list"></ul>
           <div class="actions">
             <button type="button" class="btn btn-secondary" id="btn-response-reload">一覧を更新</button>
           </div>
-        </div>
+        </details>
 
         <!-- 2026-12-12 改善04：既存の折りたたみ（改善01）と同じ方式。初期状態は閉じる -->
         <details class="card card-muted collapsible" id="response-privacy">
@@ -424,6 +522,13 @@
           </div>
         </div>
 
+        <!-- 2026-12-13 改善09：「欠席は自由です」を折りたたみ（details/summary）にする。初期状態は閉じる。説明文は変更なし。
+             見出しの文字と緑の配色はそのまま（閉じていても「欠席は自由です」は常に見える）。開閉はキーボード（Enter／Space）でもできる
+             2026-12-26 改善13-A：画面上部から下部（アプリの説明の前）へ移動。文面・開閉の動作は変更なし -->
+        <!-- 2026-12-30 簡素化修正：ここにあった「欠席は自由です」の折りたたみ（改善09・改善13-A）は、日時の下の一言（#view-free-note）にまとめた（説明文は同じ）。
+             アプリの説明への文字リンク「どんなアプリ？／たとえば、こんな使い方」（改善09）は、すぐ下の折りたたみそのものと同じ名前で、
+             移動先が直下にあるため必要性が低いとして削除した。説明（#view-explain）は従来どおり残す -->
+
         <!-- 2026-12-13 改善07：アプリの説明。イベント情報と回答操作のあとに置き、初期状態は閉じる。
              中身はここに書かず、起動時にトップの「どんなアプリ？」「たとえば、こんな使い方」を複製して入れる（app.js の reuseExplainSections）。
              トップと文面が食い違わないようにするため。2つは別々に開閉できる -->
@@ -443,7 +548,7 @@
         <summary><h2>ログインとデータの扱い</h2></summary>
         <ul class="list">
           <li>イベントを布告するには、Googleアカウントでのログインが必要です。イベントを見るだけならログインは不要です。</li>
-          <li>布告すると、イベントの内容（イベント名・日時・場所・主催者名・対象者・メッセージの番号）と、布告した人を識別する番号（Firebase UID）が、Google が提供する Firebase のデータベース（Firestore）に保存されます。</li>
+          <li>布告すると、イベントの内容（イベント名・日時・回答期限・場所・主催者名・自由コメント（入力したとき）・メッセージの番号、自分で入力したときはその文面、掲載しないときはその設定）と、布告した人を識別する番号（Firebase UID）が、Google が提供する Firebase のデータベース（Firestore）に保存されます。</li>
           <li>Googleログインで取得した表示名は、画面上部の表示にだけ使います。Firestore のイベントデータには、メールアドレス・表示名・写真を保存しません。</li>
           <li>共有URLを知っている人は、イベントの内容に加えて、この識別番号（Firebase UID）もデータとして取得できます（画面には表示しません）。識別番号はパスワードではなく、これだけであなたのアカウントにログインしたり、イベントを編集したりすることはできません。</li>
         </ul>

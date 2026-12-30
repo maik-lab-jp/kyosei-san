@@ -306,7 +306,7 @@ main.container {
   }
 }
 
-/* ---------- トップ：暴君アプリの口上 ---------- */
+/* ---------- トップ：暴君アプリの口上（2026-12-28 から文面は「横暴なアプリ」。クラス名 .hero-tyrant は変更なし） ---------- */
 .hero-tyrant {
   padding: 0;
   overflow: hidden;
@@ -710,7 +710,8 @@ input[type="time"]:focus-visible {
   content: "⚠ ";
 }
 
-input[aria-invalid="true"] {
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
   border-color: var(--c-error);
   border-width: 2px;
   background: var(--c-error-bg);
@@ -1034,17 +1035,6 @@ input[aria-invalid="true"] {
   border-top: 0;
 }
 
-.event-band {
-  background: var(--c-logo-deep);  /* 白文字 約5.6:1 */
-  border-bottom: 5px solid var(--c-logo);
-  padding: 10px 16px;
-}
-
-.event-band .event-kicker {
-  color: #fff;
-  font-size: 0.9rem;
-}
-
 .event-body {
   padding: 18px 16px 20px;
 }
@@ -1057,32 +1047,17 @@ input[aria-invalid="true"] {
    2026-12-13 改善05：文面を「調整しない日程調整アプリ、強制さんより、イベントが発令されました。」に変更（CSS は変更なし）。
    従来どおり「強制さん」の直後で改行：1行目「調整しない日程調整アプリ、強制さん」（約19文字分）／2行目「より、イベントが発令されました。」（16文字）。
    1行目が短くなった分、スマホで読みやすいよう割る数を 23.5→20.5 に変更（320px で 約11px→約12.8px。上限 1rem は同じ）。 */
-.event-hero-simple .event-band {
-  border-bottom: 0;
-  padding: 14px 12px;
-}
-
+/* 2026-12-30 簡素化修正（SIMPLIFICATION-FIX-001・PM承認）：濃い青の帯・2行の文・「強制さん」の1.5倍をやめた。
+   イベント名の上に、小さな灰色の1行（「強制さんより、イベントが布告されました。」20文字）だけを置く。
+   イベント名（1.9rem・太字・黒）より目立たないよう、最大 0.8rem・通常の太さ・補助の灰色。
+   320px では使える幅が 約254px で 0.8rem（20文字＝256px）だと「た。」が折り返すため、幅に合わせて小さくする
+   （使える幅（画面幅−66px）÷20.5。320px で 約12.4px、375px 以上は 0.8rem）。
+   （.event-band・.event-kicker-line・.event-app-name の指定は、使う要素がなくなったので削除） */
 .event-hero-simple .event-kicker {
-  font-size: clamp(0.68rem, calc((100vw - 58px) / 20.5), 1rem);
-  font-weight: 700;
-  line-height: 1.6;
-  letter-spacing: 0.02em;
-  color: #fff;
-}
-
-.event-hero-simple .event-app-name {
-  font-size: 1.5em;
-  font-weight: 400;            /* r5：太字だとつぶれるため通常の太さ。強調は大きさで行う */
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-}
-
-.event-kicker-line {
-  display: block;
-}
-
-.event-kicker-line > span {
-  display: inline-block;       /* 語のまとまりごとに折り返す */
+  font-size: min(0.8rem, calc((100vw - 66px) / 20.5));
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--c-text-sub);
 }
 
 .event-when-box {
@@ -1539,29 +1514,23 @@ input[aria-invalid="true"] {
    細い線を -webkit-text-stroke で太らせ、同じ文字色の「にじみ」の影で、墨が紙ににじんだような重さを出す。
    配色（薄い水色のカード・文字色）・カードの構成・文面は変えない。
    影はごく薄く・ずれも 1px までにして、320px でも字の形がつぶれないようにする。 */
-.message-card > h2,
-.message-card .message-text {
-  font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", YuMincho,
-    "BIZ UDPMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
-  -webkit-text-stroke: 0.3px currentColor;
-}
-
-/* 2026-12-13 改善11-B：文字サイズを少し小さくする（候補B）。見出しは 1.1rem のまま字間 0.16em → 0.14em。
-   本文は clamp(1.12rem, calc(0.95rem + 1vw), 1.3rem) → clamp(1.06rem, calc(0.94rem + 0.75vw), 1.22rem)、
-   行間 1.85 → 1.75、字間 0.08em → 0.07em。書体・太さ・色・影・縁取り・文面は変えない */
-.message-card > h2 {
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-shadow: 1px 1px 0 rgba(27, 42, 53, 0.22), 0 0 5px rgba(27, 42, 53, 0.25);
+/* 2026-12-30 簡素化修正（SIMPLIFICATION-FIX-001・PM承認）：上の改善09（明朝体・縁取り）と改善11-B（太さ 800・字間・にじみの影）の指定を外した。
+   ・見出し（h2#view-message-heading）は大きな見出しとして見せず、小さな灰色のラベル（.message-label）にする。左の水色の線もなし
+   ・本文はページと同じ通常の書体（ゴシック）。.message-text の 1.1rem・太字（700）のまま。影・縁取りなし
+   ・カードの水色・構成・文面、「掲載しない」ときにラベル・本文とも出さない動作（app.js）は変更なし */
+.message-card > h2.message-label {
+  margin-bottom: 2px;
+  padding-left: 0;
+  border-left: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--c-text-sub);
 }
 
 .message-card .message-text {
-  font-size: clamp(1.06rem, calc(0.94rem + 0.75vw), 1.22rem);
-  font-weight: 800;
-  line-height: 1.75;
-  letter-spacing: 0.07em;
+  line-height: 1.7;
   text-wrap: pretty;           /* 対応ブラウザでは、最後の行に「ぞ。」だけが残るような折り返しを避ける */
-  text-shadow: 0 0 1px rgba(27, 42, 53, 0.55), 1px 1px 0 rgba(27, 42, 53, 0.28), 0 0 9px rgba(27, 42, 53, 0.3);
 }
 
 /* ---------- 閲覧画面：「欠席は自由です」の折りたたみ（2026-12-13 改善09） ----------
@@ -1664,4 +1633,197 @@ input[aria-invalid="true"] {
 /* 開いた説明の見出しが、画面の上端にぴったり付かないよう少し余白を空ける */
 .view-explain > details {
   scroll-margin-top: 12px;
+}
+
+/* ---------- 2026-12-26 改善13 ----------
+   A：閲覧画面の日時の下に「欠席は自由です」の一言（緑の文字・✓。枠なし）を置く
+      （回答期限は改善13 最終追加で、出欠の回答ボタンの中へ移した。.btn-sub）。
+      緑の枠の説明（#view-free-note）と文字リンクは画面下部へ移した。
+   B：作成画面の「出欠の回答期限」（期限なし／回答期限あり）は横並びの2択。日付欄は「回答期限あり」のときだけ表示。
+   C：お言葉の7件目「自分で入力する」を選んだときだけ、ドラムの下に入力欄を表示する。 */
+.event-free-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--c-free);
+}
+
+.event-free-line .notice-icon {
+  background: var(--c-free);
+}
+
+/* 2026-12-30 簡素化修正：「欠席は自由です」を1つにまとめた（日時の下の一言を押すと説明文が開く。初期状態は閉じる）。
+   一言の見た目（緑・✓・中央寄せ）は従来どおり。右に小さな「＋／−」を付けて開閉できることを示す（記号は読み上げない）。
+   タップできる高さは 44px 以上。キーボード（Enter／Space）と読み上げは details/summary の標準動作 */
+.event-free-note > summary {
+  min-height: 44px;
+  margin-top: 4px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-sm);
+}
+
+.event-free-note > summary::-webkit-details-marker {
+  display: none;
+}
+
+.event-free-note > summary::after {
+  content: "+";
+  content: "+" / "";
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--c-free);
+  border-radius: 50%;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.event-free-note[open] > summary::after {
+  content: "−";
+  content: "−" / "";
+}
+
+.event-free-note > summary:focus-visible {
+  outline: 3px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
+.event-free-text {
+  margin-top: 4px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  text-align: left;
+  color: #17402b;
+  background: var(--c-free-bg);
+  border-radius: var(--radius-sm);
+}
+
+/* 2026-12-30 簡素化修正：回答一覧の折りたたみ。見出しの下に件数（参加する ○人・…）を常に表示し、右端に「＋／−」 */
+.collapsible-with-sub > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+
+.collapsible-with-sub > summary::after {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.collapsible-with-sub > summary > .response-summary {
+  grid-column: 1;
+  padding-left: 14px;
+  font-size: 0.9rem;
+  color: var(--c-text-sub);
+}
+
+.collapsible-with-sub > summary > .response-summary:empty {
+  display: none;
+}
+
+/* 2026-12-28 リリース前修正：閲覧画面の強制レベル（「欠席は自由です」の直下。中央寄せの小さめの文字） */
+.event-force-level {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--c-text-sub);
+}
+
+.event-force-level strong {
+  font-weight: 700;
+}
+
+.choices-inline {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---------- 2026-12-26 改善13 追加：自由コメント ----------
+   作成画面：複数行の入力欄（1行の入力欄と同じ見た目）。
+   確認・完了画面の行と、閲覧画面の回答期限の下の枠は、入力した改行をそのまま表示する。 */
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px; /* iOS の自動ズーム防止 */
+  line-height: 1.6;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1.5px solid var(--c-input-border);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+textarea:focus-visible {
+  border-color: var(--c-focus);
+}
+
+.details dd.dd-multiline,
+.event-comment-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.event-comment {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--c-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.event-comment-text {
+  line-height: 1.7;
+}
+
+.field-sub {
+  margin-top: 12px;
+}
+
+/* ---------- 2026-12-26 改善13 最終追加 ----------
+   ・出欠の回答ボタンの中に、回答期限（ある場合のみ）を2行目の小さな文字で表示する。
+   ・閲覧画面の「自由コメント＋主催者からのお言葉」カード：両方あるときだけ間に区切り線。
+     自由コメントはカードの中なので、カードの水色の上で読める白い面にする。
+   ・作成画面の「閲覧画面への掲載」（掲載する／掲載しない）の小見出し。 */
+.btn-stacked {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.btn-sub {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.message-card > .event-comment {
+  margin-top: 0;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.message-sep {
+  margin: 14px 0 12px;
+  border: 0;
+  border-top: 1px dashed #8fb8d6;
+}
+
+.message-card > .message-sep + h2,
+.message-card > h2:first-child,
+.message-card > [hidden] + [hidden] + h2 {
+  margin-top: 0;
+}
+
+.field-sub-label {
+  font-weight: 700;
 }
