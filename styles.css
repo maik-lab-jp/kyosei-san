@@ -1827,3 +1827,42 @@ textarea:focus-visible {
 .field-sub-label {
   font-weight: 700;
 }
+
+/* ---------- やさしいリリースノート（2027-01-01。release-notes/1-1.html とトップ最下部のリンク） ----------
+   トップのリンクは .feedback／.feedback-link をそのまま使う。画像がないときは、代替テキストが枠の中に出る。 */
+.release-note > * + * {
+  margin-top: 16px;
+}
+
+.release-chunk {
+  display: inline-block;
+}
+
+.release-date {
+  margin: 4px 0 10px;
+  font-size: 0.85rem;
+  color: var(--c-text-sub);
+}
+
+.release-panel {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--c-surface-muted);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+}
+
+.release-back {
+  text-align: center;
+}
+
+/* 冒頭の8コマ劇画。main.container の左右の余白16pxを打ち消し、スマホの画面幅いっぱいに出す */
+.release-manga {
+  display: block;
+  width: calc(100% + 32px);
+  max-width: none;
+  height: auto;
+  margin-left: -16px;
+  margin-right: -16px;
+}

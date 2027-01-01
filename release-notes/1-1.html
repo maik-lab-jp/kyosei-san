@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 検索対象はトップページだけ（SEO-01）のため、このページは検索結果に出さない -->
+  <meta name="robots" content="noindex">
+  <title>やさしいリリースノート Version 1.1｜強制さん</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/icon-180.png" sizes="180x180">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <!--
+    読むだけの独立したページ。app.js・Firebase は読み込まない。
+    文と代替テキストの元：release-note-draft/01_原稿.md
+    漫画の画像：assets/release-1-1-panel-1.webp 〜 4.webp（横1080×縦810）。
+    2027-01-01：漫画が未完成のため、画像なしで掲載する。画像4枚と冒頭文は「漫画ができたら戻す」のコメントに残してある。
+    2027-01-01：採用済みの8コマ劇画を冒頭に掲載した（上の4コマ用の画像とは別）。その後、文字の誤りを直した版（fixed3）へ差し替えた。
+  -->
+  <main class="container release-note">
+    <header>
+      <h1>やさしいリリースノート <span class="release-chunk">Version 1.1</span></h1>
+      <p class="release-date">公開日：<time datetime="2026-12-30">2026年12月30日</time></p>
+      <!-- 漫画ができたら戻す：<p>顔はこわいですが、説明はやさしいです。<br>変わったところを、4コマでお伝えします。</p> -->
+      <p>Version 1.1で変わったところを、劇画で紹介します。</p>
+    </header>
+
+    <!-- 採用済みの8コマ劇画。変更点の説明より前に置く -->
+    <img class="release-manga" src="../assets/release-notes-manga-gekiga-v1.1-8panel-fixed3-20270101.webp" width="1152" height="2048" alt="強制さん やさしいリリースノート Version 1.1の8コマ劇画。1コマ目、イベント画面がすっきり。誰からの何の布告か、最初に分かる。2コマ目、回答期限のあり・なしを選べる。3コマ目、参加する・参加しない・未定から選ぶ。期限は「回答する（任意）」ボタンの中に表示。4コマ目、対象者欄が自由コメント欄になり、伝えたいことを書ける。5コマ目、主催者のお言葉は、聖人は掲載しない、凡人は選択可、暴君は掲載必須。6コマ目、掲載しない場合は、どこにも表示されない。7コマ目、強制レベルを選べる。聖人はお言葉なし、凡人は載せるか選べる、暴君は必ず載せる。8コマ目、既存イベントは作り直さず、そのまま開いて回答できる。">
+
+    <section class="card" aria-labelledby="h-panel-1">
+      <!-- 漫画ができたら戻す：<img class="release-panel" src="../assets/release-1-1-panel-1.webp" width="1080" height="810" alt="劇画風の漫画、1コマ目。稲妻を背に、こわい顔の主催者が飾りの山を投げ捨て「飾りは……捨てた!!」と叫ぶ。参加者はスマホを見て「あ、見やすい」。"> -->
+      <h2 id="h-panel-1">画面をすっきりさせました</h2>
+      <p>招待された人が見るイベント画面の話です。</p>
+      <ul class="list">
+        <li>上にあった青い帯を、小さな1行にしました。</li>
+        <li>「主催者からのお言葉」を、読みやすい普通の文字にしました。</li>
+        <li>「イベント情報」と「回答一覧」は、折りたたみました。押すと開きます。</li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="h-panel-2">
+      <!-- 漫画ができたら戻す：<img class="release-panel" src="../assets/release-1-1-panel-2.webp" width="1080" height="810" alt="2コマ目。聖人、凡人、暴君の姿をした主催者が並び「聖人! 凡人! 暴君! 選べ!!」。参加者が「欠席は?」と聞くと「自由だ!!」と答える。"> -->
+      <h2 id="h-panel-2">強制レベルは3つです</h2>
+      <p>イベントを作る人が、1つ選びます。<br>違いは「主催者からのお言葉」の扱いだけです。</p>
+      <ul class="list">
+        <li><strong>聖人</strong>：お言葉なし。日程の決定だけを伝えます。</li>
+        <li><strong>凡人</strong>：お言葉を載せるかどうかを選べます。</li>
+        <li><strong>暴君</strong>：お言葉を必ず載せます。</li>
+      </ul>
+      <p>どのレベルでも、欠席は自由です。</p>
+      <p>※以前に作ったイベントには「暴君」と表示されます。お言葉が必須だったころのイベントだからです。</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-panel-3">
+      <!-- 漫画ができたら戻す：<img class="release-panel" src="../assets/release-1-1-panel-3.webp" width="1080" height="810" alt="3コマ目。凡人の名札を付けた主催者が巻物を手に「載せるか……載せぬか……」と悩み、「今回は、載せぬ!!」と巻物を閉じる。"> -->
+      <h2 id="h-panel-3">お言葉は「掲載しない」も選べます</h2>
+      <p>「主催者からのお言葉」は、欠席する人に向けた冗談のひとことです。</p>
+      <p>強制レベルが「凡人」のとき、作る人がどちらかを選びます。</p>
+      <ul class="list">
+        <li><strong>掲載する</strong>：お言葉を1つ決めて載せます。</li>
+        <li><strong>掲載しない</strong>：お言葉の欄は、画面に出ません。</li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="h-panel-4">
+      <!-- 漫画ができたら戻す：<img class="release-panel" src="../assets/release-1-1-panel-4.webp" width="1080" height="810" alt="4コマ目。参加者が涼しい顔で「『参加しない』で回答、と」とスマホを押す。奥で主催者が親指を立て「うむ。自由だ」。"> -->
+      <h2 id="h-panel-4">回答しやすく並べ直しました</h2>
+      <ul class="list">
+        <li>回答欄を「イベント情報」より上に移しました。</li>
+        <li>回答期限があるときは、回答ボタンの中に日付が出ます。期限を過ぎても回答できます。</li>
+        <li>回答一覧を閉じたままでも、人数が分かります。</li>
+      </ul>
+      <p>選び方は、これまでと同じ「参加する」「参加しない」「未定」の3つです。<br>回答するかどうかも自由です。</p>
+    </section>
+
+    <p>「強制」はただの冗談です。<br>参加しなくても、不利益や責めはいっさいありません。</p>
+    <p class="release-back"><a class="feedback-link" href="../">トップへ戻る</a></p>
+  </main>
+</body>
+</html>
