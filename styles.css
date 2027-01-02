@@ -1866,3 +1866,17 @@ textarea:focus-visible {
   margin-left: -16px;
   margin-right: -16px;
 }
+
+/* ---------- トップの説明の劇画（2027-01-02） ----------
+   「どんなアプリ？」「たとえば、こんな使い方」を開いたとき、見出しのすぐ下にカードの幅で出す。
+   閲覧画面に複製した説明（.view-explain）では出さない。 */
+.top-manga {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.view-explain .top-manga {
+  display: none;
+}
