@@ -89,6 +89,8 @@
       <!-- 2026-12-13 改善07：data-explain は、閲覧画面へ同じ説明を複製するための目印（app.js の reuseExplainSections）。開閉の動作は変えていない -->
       <details class="card collapsible" data-explain="about">
         <summary><h2>どんなアプリ？</h2></summary>
+        <!-- 2027-01-02：説明の劇画。トップだけに出す（閲覧画面の複製では styles.css の .view-explain .top-manga で隠す） -->
+        <img class="top-manga" src="assets/top-description-manga-031-fixed.webp" width="1152" height="2048" loading="lazy" decoding="async" alt="強制さん アプリの説明の劇画。主催者が日時と内容を決めてイベントを作成し、できたURLをコピーしてLINEなどで送る。候補出しや希望の回収などの日程調整はしない。Googleログインが必要なのは主催者だけで、参加者はログインもアプリのインストールも不要。参加者はスマホでURLを開き、参加する・参加しない・未定の3つから選び、お名前とコメントを入れて回答する。主催者が選んだ定型文の「主催者からのお言葉」は、イベント画面に表示される。主催者は送るだけ、参加者は開いて押すだけ。">
         <ul class="list">
           <li>主催者がイベントの日時を決めて、URLで共有します。</li>
           <li>日程調整はしません。日時は主催者が決めます。</li>
@@ -103,6 +105,7 @@
            閲覧画面にも同じ内容を複製して表示する（app.js の reuseExplainSections） -->
       <details class="card collapsible usage-scene" data-explain="usage">
         <summary><h2 id="h-usage">たとえば、こんな使い方</h2></summary>
+        <img class="top-manga" src="assets/top-usage-manga-024-original.webp" width="1152" height="2048" loading="lazy" decoding="async" alt="主催者がLINEでURLを送り、回答一覧を確認し、最後に猫の写真を送る利用例。">
         <p>主催者は、来てほしい気持ちを冗談にして、「主催者からのお言葉」を添えます。</p>
         <div class="usage-example" role="group" aria-label="表示例">
           <p class="usage-label">主催者からのお言葉</p>
